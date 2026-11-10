@@ -1,0 +1,51 @@
+import React from 'react';
+import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
+
+export interface ToastMessage {
+  id: number;
+  type: 'success' | 'error' | 'info';
+  text: string;
+}
+
+interface ToastBannerProps {
+  toast: ToastMessage | null;
+  onDismiss: () => void;
+}
+
+export const ToastBanner: React.FC<ToastBannerProps> = ({ toast, onDismiss }) => {
+  if (!toast) return null;
+
+  const styles =
+    toast.type === 'success'
+      ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+      : toast.type === 'error'
+        ? 'bg-red-50 border-red-300 text-red-900'
+        : 'bg-sky-50 border-sky-300 text-sky-900';
+
+  const Icon =
+    toast.type === 'success'
+      ? CheckCircle2
+      : toast.type === 'error'
+        ? AlertCircle
+        : Info;
+
+  return (
+    <div className="fixed top-3 left-0 right-0 z-[1200] px-3.5 pointer-events-none flex justify-center">
+      <div
+        role="status"
+        className={`pointer-events-auto w-full max-w-[432px] border rounded-xl px-3.5 py-2.5 shadow-lg flex items-start gap-2.5 ${styles}`}
+      >
+        <Icon className="w-4 h-4 mt-0.5 shrink-0" />
+        <span className="text-xs font-semibold leading-snug flex-1">{toast.text}</span>
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="Tutup pesan"
+          className="p-0.5 rounded hover:bg-black/5 cursor-pointer shrink-0"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+};

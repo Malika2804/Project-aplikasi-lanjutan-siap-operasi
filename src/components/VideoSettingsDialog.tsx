@@ -61,25 +61,25 @@ export const VideoSettingsDialog: React.FC<VideoSettingsDialogProps> = ({
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
             placeholder={DEFAULT_RELAXATION_VIDEO_URL}
-            className="w-full px-3 py-2.5 text-sm border-[1.5px] border-slate-300 rounded-xl bg-white text-slate-900 outline-none focus:border-[#00629b]"
+            className="w-full h-12 px-3.5 text-sm border-[1.5px] border-slate-300 rounded-xl bg-white text-slate-900 outline-none focus:border-[#0f766e] focus:ring-3 focus:ring-[#14b8a6]/25 transition-all"
           />
         </div>
 
-        <div className="flex items-center gap-2 mt-3.5">
+        <div className="flex items-center gap-2 mt-4">
           <button
             type="button"
             onClick={() => {
               setUrlInput(DEFAULT_RELAXATION_VIDEO_URL);
               onReset();
             }}
-            className="flex-1 min-h-[42px] rounded-xl bg-[#f0fdfa] border-[1.5px] border-teal-300 text-[#0f766e] text-xs font-bold px-3 py-2 cursor-pointer hover:bg-teal-100"
+            className="flex-1 min-h-[46px] rounded-xl bg-[#f0fdfa] border border-[#ccfbf1] text-[#0f766e] text-xs font-bold px-3 py-2 cursor-pointer hover:bg-teal-50 transition-colors"
           >
             Reset Default
           </button>
           <button
             type="button"
             onClick={() => onSave(urlInput)}
-            className="flex-[1.8] min-h-[42px] rounded-xl bg-[#00629b] text-white text-sm font-bold px-3.5 py-2 cursor-pointer hover:bg-[#004c7a]"
+            className="flex-[1.8] min-h-[46px] rounded-xl bg-[#0f766e] hover:bg-[#115e59] active:scale-[0.98] text-white text-sm font-bold px-3.5 py-2 cursor-pointer shadow-[0_4px_12px_rgba(15,118,110,0.25)] transition-all"
           >
             Simpan Link
           </button>

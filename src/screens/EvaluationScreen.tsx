@@ -12,6 +12,8 @@ interface EvaluationScreenProps {
   kontrolWaitingForPosttest: boolean;
   syncStatus: EvaluationSyncStatus;
   isSubmitting: boolean;
+  draftAnswers: (number | null)[];
+  onDraftAnswersChange: (next: (number | null)[]) => void;
   onStartKontrolPosttest: () => void;
   onSubmitStage: (answers: [number, number, number, number, number, number]) => void;
 }
@@ -22,16 +24,17 @@ export const EvaluationScreen: React.FC<EvaluationScreenProps> = ({
   kontrolWaitingForPosttest,
   syncStatus,
   isSubmitting,
+  draftAnswers,
+  onDraftAnswersChange,
   onStartKontrolPosttest,
   onSubmitStage,
 }) => {
-  const [answers, setAnswers] = useState<(number | null)[]>([null, null, null, null, null, null]);
+  const answers = draftAnswers;
   const [missingItems, setMissingItems] = useState<number[]>([]);
   const [validationError, setValidationError] = useState<string>('');
   const questionRefs = useRef<Record<number, HTMLDivElement | null>>({});
 
   useEffect(() => {
-    setAnswers([null, null, null, null, null, null]);
     setMissingItems([]);
     setValidationError('');
   }, [session.id, stage, kontrolWaitingForPosttest]);
@@ -45,7 +48,7 @@ export const EvaluationScreen: React.FC<EvaluationScreenProps> = ({
   const isPre = stage === 'pretest';
 
   const handleSelectOption = (questionIndex: number, val: number) => {
-    setAnswers((prev) => prev.map((curr, idx) => (idx === questionIndex ? val : curr)));
+    onDraftAnswersChange(answers.map((curr, idx) => (idx === questionIndex ? val : curr)));
     setMissingItems((prev) => prev.filter((num) => num !== questionIndex + 1));
     if (validationError) setValidationError('');
   };
@@ -71,60 +74,123 @@ export const EvaluationScreen: React.FC<EvaluationScreenProps> = ({
     onSubmitStage(answers as [number, number, number, number, number, number]);
   };
 
+  const LIKERT_SPECTRUM: Record<number, { activeBg: string; activeRing: string; inactiveBg: string; inactiveBorder: string; inactiveText: string }> = {
+    1: {
+      activeBg: 'bg-[#059669] text-white shadow-sm',
+      activeRing: 'ring-3 ring-emerald-200',
+      inactiveBg: 'bg-emerald-50/30',
+      inactiveBorder: 'border-emerald-200/80',
+      inactiveText: 'text-emerald-900',
+    },
+    2: {
+      activeBg: 'bg-[#0d9488] text-white shadow-sm',
+      activeRing: 'ring-3 ring-teal-200',
+      inactiveBg: 'bg-teal-50/30',
+      inactiveBorder: 'border-teal-200/80',
+      inactiveText: 'text-teal-900',
+    },
+    3: {
+      activeBg: 'bg-[#0284c7] text-white shadow-sm',
+      activeRing: 'ring-3 ring-sky-200',
+      inactiveBg: 'bg-sky-50/30',
+      inactiveBorder: 'border-sky-200/80',
+      inactiveText: 'text-sky-900',
+    },
+    4: {
+      activeBg: 'bg-[#d97706] text-white shadow-sm',
+      activeRing: 'ring-3 ring-amber-200',
+      inactiveBg: 'bg-amber-50/30',
+      inactiveBorder: 'border-amber-200/80',
+      inactiveText: 'text-amber-900',
+    },
+    5: {
+      activeBg: 'bg-[#e11d48] text-white shadow-sm',
+      activeRing: 'ring-3 ring-rose-200',
+      inactiveBg: 'bg-rose-50/30',
+      inactiveBorder: 'border-rose-200/80',
+      inactiveText: 'text-rose-900',
+    },
+  };
+
   return (
     <section>
-      <div className="bg-gradient-to-br from-[#4f46e5] to-[#00629b] text-white rounded-2xl p-4 mb-3 shadow-sm">
-        <div className="text-[10.5px] font-bold uppercase tracking-wide text-teal-200 flex items-center justify-between mb-1">
-          <span>{isPre ? 'Pretest (sebelum perlakuan)' : 'Posttest (setelah perlakuan)'}</span>
-          <span>📊</span>
+      {/* Halodoc-Style Medical Hero Card (Clean, Full-Color Natural Photo) */}
+      <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden mb-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+        <div className="relative h-40 md:h-44 w-full overflow-hidden bg-slate-100">
+          <img
+            src="/assets/banner_evaluasi_doctor.jpg"
+            alt="Evaluasi Tingkat Kecemasan Pasien dengan Kuesioner APAIS"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover object-center"
+          />
         </div>
-        <h2 className="text-base font-extrabold leading-snug mb-1">
-          Kuesioner APAIS Versi Indonesia
-        </h2>
-        <p className="text-xs opacity-95 leading-relaxed">
-          Responden <strong>{session.code}</strong>. Petugas membacakan tiap pernyataan, lalu memasukkan jawaban responden pada skala 1 sampai 5.
-        </p>
+        <div className="p-4 bg-gradient-to-b from-white to-[#f0f9ff]/50 border-t border-slate-100">
+          <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#0284c7] mb-1">
+            <span>{isPre ? 'Tahap 1 · Pretest APAIS (Sebelum Edukasi)' : 'Tahap 3 · Posttest APAIS (Setelah Edukasi)'}</span>
+            <span className="font-mono text-slate-700 font-black">{session.code}</span>
+          </div>
+          <h2 className="text-lg font-black text-slate-900 leading-snug">
+            Kuesioner APAIS Versi Indonesia
+          </h2>
+          <p className="text-[calc(0.95rem*var(--font-scale,1))] text-slate-700 leading-relaxed mt-1">
+            Petugas membacakan tiap pernyataan kepada responden <strong className="text-slate-900 font-mono bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 font-black">{session.code}</strong>, lalu memilih respons pada skala 1 (Sama sekali tidak) hingga 5 (Amat sangat).
+          </p>
+        </div>
       </div>
 
       {kontrolWaitingForPosttest ? (
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 mb-3 shadow-2xs">
-          <div className="text-[13.5px] font-bold text-slate-800 mb-2">Pretest tersimpan</div>
-          <p className="text-[12.5px] text-slate-700 leading-relaxed mb-3">
-            Silakan lanjutkan edukasi standar oleh perawat. Setelah edukasi standar selesai, tekan
-            tombol di bawah untuk mengisi posttest.
+        <div className="bg-white border border-[#ccfbf1] rounded-2xl p-5 mb-4 shadow-md">
+          <div className="text-base font-black text-slate-900 mb-2">Pretest Berhasil Disimpan</div>
+          <p className="text-sm text-slate-600 leading-relaxed mb-4">
+            Silakan lanjutkan edukasi standar oleh perawat. Setelah edukasi standar selesai diberikan, tekan
+            tombol di bawah untuk mengisi posttest APAIS.
           </p>
           <button
             type="button"
             onClick={onStartKontrolPosttest}
-            className="w-full min-h-[44px] bg-[#00629b] hover:bg-[#004c7a] text-white text-sm font-bold px-3.5 py-2.5 rounded-xl flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full min-h-[52px] bg-gradient-to-r from-[#00629b] to-[#0d9488] hover:from-[#004c7a] hover:to-[#0f766e] active:scale-[0.98] text-white text-base font-black px-4 py-3.5 rounded-2xl flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-teal-700/25 transition-all"
           >
             <span>Lanjut ke Posttest APAIS</span>
-            <span>➔</span>
+            <span className="text-lg">➔</span>
           </button>
         </div>
       ) : (
         <div>
-          <div className="bg-[#eef8ff] border border-blue-200 rounded-xl p-3 mb-3 flex justify-around text-center">
-            <div>
-              <div className="text-[11px] text-slate-600 font-semibold">Skor Kecemasan</div>
-              <div className="text-lg font-extrabold text-[#00629b]">
+          {/* Dual Score Summary Card: Crimson/Rose for Anxiety, Cyan/Sky for Info Need */}
+          <div className="grid grid-cols-2 gap-3 mb-4">
+            <div className="bg-gradient-to-br from-rose-50 via-rose-50/60 to-red-50 border border-rose-200/90 rounded-2xl p-4 text-center shadow-xs">
+              <div className="text-xs md:text-sm text-rose-900 font-extrabold mb-0.5 flex items-center justify-center gap-1.5">
+                <span>❤️</span>
+                <span>Skor Kecemasan</span>
+              </div>
+              <div className="text-3xl md:text-4xl font-black text-[#e11d48] tabular-nums my-1">
                 {anxietyScore !== null ? anxietyScore : '—'}
               </div>
-              <div className="text-[9.5px] text-slate-500">(Rentang: 4 - 20)</div>
+              <div className="text-xs text-rose-700 font-semibold">(A-Sum: Rentang 4 - 20)</div>
             </div>
-            <div>
-              <div className="text-[11px] text-slate-600 font-semibold">Kebutuhan Informasi</div>
-              <div className="text-lg font-extrabold text-[#00629b]">
+
+            <div className="bg-gradient-to-br from-sky-50 via-sky-50/60 to-blue-50 border border-sky-200/90 rounded-2xl p-4 text-center shadow-xs">
+              <div className="text-xs md:text-sm text-sky-900 font-extrabold mb-0.5 flex items-center justify-center gap-1.5">
+                <span>ℹ️</span>
+                <span>Kebutuhan Informasi</span>
+              </div>
+              <div className="text-3xl md:text-4xl font-black text-[#0284c7] tabular-nums my-1">
                 {infoScore !== null ? infoScore : '—'}
               </div>
-              <div className="text-[9.5px] text-slate-500">(Rentang: 2 - 10)</div>
+              <div className="text-xs text-sky-700 font-semibold">(I-Sum: Rentang 2 - 10)</div>
             </div>
           </div>
 
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 mb-3">
-            <div className="text-[11.5px] font-bold text-slate-900 mb-2.5 leading-snug">
-              Keterangan Skala Likert: 1 = Sama sekali tidak, 2 = Tidak terlalu, 3 = Sedikit, 4 =
-              Agak, 5 = Sangat
+          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 md:p-5 mb-4 shadow-sm">
+            <div className="text-xs md:text-sm font-semibold text-slate-700 mb-4 leading-relaxed p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <span className="font-extrabold text-slate-900 mr-1.5 block md:inline mb-1 md:mb-0">Petunjuk Skala Pilihan:</span>
+              <span>
+                <span className="text-emerald-700 font-black">1</span> = Sama sekali tidak ·{' '}
+                <span className="text-teal-700 font-black">2</span> = Tidak terlalu ·{' '}
+                <span className="text-sky-700 font-black">3</span> = Sedikit ·{' '}
+                <span className="text-amber-700 font-black">4</span> = Agak ·{' '}
+                <span className="text-rose-700 font-black">5</span> = Sangat cemas
+              </span>
             </div>
 
             {APAIS_QUESTIONS.map((item, idx) => {
@@ -132,10 +198,11 @@ export const EvaluationScreen: React.FC<EvaluationScreenProps> = ({
               const isMissing = missingItems.includes(item.number);
 
               const cardStyle = isMissing
-                ? 'border-red-500 bg-red-50'
-                : item.isInfoNeed
-                  ? 'border-teal-200 bg-[#f0fdfa]'
-                  : 'border-slate-200 bg-white';
+                ? 'border-rose-400 bg-rose-50/60 shadow-xs ring-2 ring-rose-200'
+                : 'border-slate-200/90 bg-white hover:border-slate-300';
+
+              // Clean display question text (strip redundant starting number if present)
+              const cleanQuestionText = item.question.replace(/^\d+\.\s*/, '');
 
               return (
                 <div
@@ -143,34 +210,54 @@ export const EvaluationScreen: React.FC<EvaluationScreenProps> = ({
                   ref={(el) => {
                     questionRefs.current[item.number] = el;
                   }}
-                  className={`border rounded-xl p-3 mb-2.5 transition-colors ${cardStyle}`}
+                  className={`border rounded-2xl p-4 md:p-4.5 mb-3.5 transition-all ${cardStyle}`}
                 >
-                  <div className="text-[12.5px] font-bold text-slate-900 mb-2 leading-snug">
-                    {item.question}
+                  <div className="flex items-start justify-between gap-3 mb-3.5">
+                    <div className="flex items-start gap-2.5 text-sm md:text-base font-bold text-slate-950 leading-relaxed">
+                      <span className="w-6 h-6 rounded-full bg-[#00629b] text-white flex items-center justify-center text-xs font-black shrink-0 mt-0.5 shadow-2xs">
+                        {item.number}
+                      </span>
+                      <span>{cleanQuestionText}</span>
+                    </div>
+                    {item.isInfoNeed ? (
+                      <span className="text-xs font-extrabold text-sky-800 bg-sky-100 border border-sky-300 px-2.5 py-0.5 rounded-full shrink-0 shadow-2xs">
+                        Info
+                      </span>
+                    ) : (
+                      <span className="text-xs font-extrabold text-rose-800 bg-rose-100 border border-rose-300 px-2.5 py-0.5 rounded-full shrink-0 shadow-2xs">
+                        Cemas
+                      </span>
+                    )}
                   </div>
-                  <div className="grid grid-cols-5 gap-1">
+
+                  {/* Horizontal 5-point touch nodes with vivid semantic color spectrum and larger text */}
+                  <div className="grid grid-cols-5 gap-1.5 md:gap-2">
                     {APAIS_LIKERT_OPTIONS.map((opt) => {
                       const active = selectedVal === opt.value;
+                      const spectrum = LIKERT_SPECTRUM[opt.value];
+
                       return (
-                        <label
+                        <button
                           key={opt.value}
-                          className={`border rounded-lg py-1.5 px-0.5 text-center cursor-pointer text-[11px] font-semibold flex flex-col items-center gap-0.5 transition-colors ${
+                          type="button"
+                          onClick={() => handleSelectOption(idx, opt.value)}
+                          className={`min-h-[58px] py-2 px-1 rounded-xl text-center cursor-pointer transition-all duration-150 flex flex-col items-center justify-center gap-1 active:scale-95 border ${
                             active
-                              ? 'bg-[#eef8ff] border-[#00629b] text-[#004c7a]'
-                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                              ? `${spectrum.activeBg} ${spectrum.activeRing} border-transparent`
+                              : `${spectrum.inactiveBg} ${spectrum.inactiveBorder} ${spectrum.inactiveText} hover:brightness-95`
                           }`}
                         >
-                          <input
-                            type="radio"
-                            name={`apais-${stage}-${item.number}`}
-                            value={opt.value}
-                            checked={active}
-                            onChange={() => handleSelectOption(idx, opt.value)}
-                            className="accent-[#00629b]"
-                          />
-                          <span className="font-bold">{opt.value}</span>
-                          <span className="text-[10px] leading-tight">{opt.shortLabel}</span>
-                        </label>
+                          <span className="font-black text-base md:text-lg leading-none tabular-nums">
+                            {opt.value}
+                          </span>
+                          <span
+                            className={`text-[10.5px] md:text-xs leading-tight font-extrabold ${
+                              active ? 'text-white' : 'opacity-95'
+                            }`}
+                          >
+                            {opt.shortLabel}
+                          </span>
+                        </button>
                       );
                     })}
                   </div>
@@ -182,26 +269,26 @@ export const EvaluationScreen: React.FC<EvaluationScreenProps> = ({
               type="button"
               disabled={isSubmitting}
               onClick={handleSave}
-              className="w-full min-h-[44px] bg-[#0d9488] hover:bg-[#0f766e] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold px-3.5 py-2.5 rounded-xl flex items-center justify-center gap-2 cursor-pointer mt-2.5"
+              className="w-full min-h-[52px] bg-gradient-to-r from-[#00629b] to-[#0d9488] hover:from-[#004c7a] hover:to-[#0f766e] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-white text-base font-black px-4 py-3.5 rounded-2xl flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-teal-700/25 transition-all mt-4"
             >
-              <span>💾</span>
+              <span className="text-lg">💾</span>
               <span>{isPre ? 'Simpan Pretest & Lanjut' : 'Simpan Posttest & Selesai'}</span>
             </button>
 
             {validationError && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-3 py-2.5 rounded-xl text-xs font-semibold mt-2.5">
-                {validationError}
+              <div className="bg-rose-50 border border-rose-300 text-[#e11d48] px-3.5 py-2.5 rounded-xl text-xs font-bold mt-3 shadow-2xs">
+                ⚠️ {validationError}
               </div>
             )}
 
             {syncStatus.state !== 'idle' && (
               <div
-                className={`px-3 py-2.5 rounded-xl text-xs font-semibold mt-2.5 border ${
+                className={`px-3.5 py-2.5 rounded-xl text-xs font-bold mt-3 border shadow-2xs ${
                   syncStatus.state === 'loading'
                     ? 'bg-sky-50 border-sky-300 text-sky-800'
                     : syncStatus.state === 'success'
-                      ? 'bg-green-50 border-green-300 text-green-800'
-                      : 'bg-red-50 border-red-200 text-red-700'
+                      ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                      : 'bg-rose-50 border-rose-300 text-[#e11d48]'
                 }`}
               >
                 {syncStatus.message}

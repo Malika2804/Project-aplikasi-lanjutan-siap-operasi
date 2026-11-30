@@ -12,11 +12,10 @@ export const DEFAULT_NETLIFY_QR_URL =
   'https://resplendent-zuccutto-9a64ae.netlify.app';
 
 export const DEFAULT_RELAXATION_VIDEO_URL =
-  'https://www.youtube.com/watch?v=TPIEEQtAUjg';
+  'https://youtu.be/vqt0foAuhBk?si=2sdLjxhaaeu081aA';
 
 export const SURGERY_QUICK_CHIPS: { label: string; value: string }[] = [
   { label: '+ Apendiktomi', value: 'Apendiktomi' },
-  { label: '+ Seksio Sesarea', value: 'Seksio Sesarea (SC)' },
   { label: '+ ORIF Fraktur', value: 'ORIF Fraktur' },
   { label: '+ Laparoskopi', value: 'Laparoskopi' },
 ];
@@ -78,6 +77,9 @@ export const CHECKLIST_DOMAINS: ChecklistDomain[] = [
     title: 'Alur Prosedur Operasi',
     description:
       'Memahami urutan kegiatan sejak masuk ruang operasi hingga bangun kembali akan membantu pikiran jauh lebih tenang. Selama tindakan berlangsung, dokter spesialis anestesi dan perawat anestesi selalu mendampingi Anda setiap detik.',
+    image: '/assets/domain_procedure_flow.jpg',
+    imageAlt: 'Dokter dan perawat anestesi mendampingi pasien pra-operasi dengan alat pantau tekanan darah dan oksigen jari',
+    imageCaption: 'Tim anestesi mendampingi pasien sejak ruang penerimaan, pemasangan monitor tanpa nyeri, hingga ruang pemulihan.',
     stepBoxes: [
       {
         title: '1. Alur Tahapan Anda di Kamar Operasi:',
@@ -110,6 +112,9 @@ export const CHECKLIST_DOMAINS: ChecklistDomain[] = [
     title: 'Mengenal Risiko Pembedahan & Pembiusan',
     description:
       'Setiap tindakan pembedahan dan pembiusan memiliki kemungkinan risiko. Mengetahuinya membantu Anda ikut menjaga keselamatan diri. Tim medis telah menilai kondisi Anda dan mengambil langkah pencegahan sebelum tindakan.',
+    image: '/assets/domain_risk_safety.jpg',
+    imageAlt: 'Dokter dan perawat berdiskusi mengenai keselamatan tindakan dan pemantauan kondisi bersama pasien dan keluarga',
+    imageCaption: 'Komunikasi terbuka dengan dokter dan pemantauan ketat membantu mencegah risiko selama tindakan.',
     stepBoxes: [
       {
         title: '1. Risiko yang Dapat Menyertai Pembedahan:',
@@ -177,6 +182,9 @@ export const CHECKLIST_DOMAINS: ChecklistDomain[] = [
     title: 'Jenis & Cara Kerja Pembiusan',
     description:
       'Pembiusan dilakukan dan diawasi oleh dokter spesialis anestesi bersama perawat anestesi. Jenis pembiusan dipilih sesuai kondisi kesehatan dan jenis operasi Anda.',
+    image: '/assets/domain_anesthesia_types.jpg',
+    imageAlt: 'Dokter anestesi menyesuaikan masker oksigen lembut kepada pasien yang tenang dengan monitor vital stabil',
+    imageCaption: 'Obat bius diberikan secara terkendali sementara tekanan darah, detak jantung, dan napas dipantau terus-menerus.',
     stepBoxes: [
       {
         title: '1. Jenis Pembiusan yang Perlu Dipahami:',
@@ -212,6 +220,9 @@ export const CHECKLIST_DOMAINS: ChecklistDomain[] = [
     title: 'Persiapan Fisik & Aturan Puasa Aman',
     description:
       'Persiapan tubuh dan kepatuhan jadwal puasa sebelum operasi sangat penting untuk melindungi paru-paru Anda saat pembiusan serta menjaga kesterilan area pembedahan.',
+    image: '/assets/domain_prep_fasting.jpg',
+    imageAlt: 'Air putih jernih, baju khusus operasi yang bersih, serta baki penyimpanan kacamata dan jam tangan sebelum operasi',
+    imageCaption: 'Ikuti aturan puasa aman, kenakan baju bersih khusus operasi, serta lepas perhiasan, kacamata, dan gigi palsu.',
     stepBoxes: [
       {
         title: '1. Mengapa Harus Puasa & Berapa Lama?',
@@ -263,6 +274,9 @@ export const CHECKLIST_DOMAINS: ChecklistDomain[] = [
     title: 'Perawatan Pascaoperasi: Sensasi Wajar & Tanda Bahaya',
     description:
       'Ketika efek obat bius mulai berkurang di ruang pemulihan, tubuh dapat merasakan beberapa sensasi sementara. Mengetahui mana reaksi yang wajar akan mencegah rasa panik saat baru terbangun.',
+    image: '/assets/domain_postop_recovery.jpg',
+    imageAlt: 'Perawat memakaikan selimut hangat pada pasien di ruang pemulihan dengan pengaman tempat tidur dan tombol panggil perawat',
+    imageCaption: 'Di ruang pemulihan tersedia selimut hangat bila menggigil, pengaman ranjang, serta bel panggil perawat.',
     stepBoxes: [
       {
         title: '1. Sensasi Sementara yang Wajar & Cara Mengatasinya:',
@@ -329,6 +343,9 @@ export const CHECKLIST_DOMAINS: ChecklistDomain[] = [
     title: 'Manajemen Nyeri & Teknik Koping',
     description:
       'Rasa nyeri setelah operasi dapat dikendalikan secara efektif melalui kombinasi obat antinyeri terjadwal dari tim medis dan teknik koping mandiri untuk menenangkan saraf.',
+    image: '/assets/domain_pain_coping.jpg',
+    imageAlt: 'Perawat memperlihatkan kartu skala nyeri 0 sampai 10 kepada pasien yang didampingi keluarga dengan hangat',
+    imageCaption: 'Sampaikan skala nyeri Anda (0–10) kepada perawat serta libatkan dukungan keluarga agar tetap tenang.',
     stepBoxes: [
       {
         title: '1. Pemahaman & Pengendalian Nyeri Pascaoperasi:',

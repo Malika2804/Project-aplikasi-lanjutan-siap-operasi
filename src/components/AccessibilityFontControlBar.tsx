@@ -10,49 +10,58 @@ export const AccessibilityFontControlBar: React.FC<AccessibilityFontControlBarPr
   fontIndex,
   onChangeIndex,
 }) => {
-  const currentPreset = FONT_SCALE_PRESETS[fontIndex] ?? FONT_SCALE_PRESETS[1];
   const isMin = fontIndex <= 0;
   const isNormal = fontIndex === 1;
   const isMax = fontIndex >= FONT_SCALE_PRESETS.length - 1;
 
   return (
-    <div className="bg-[#eef8ff] border-t border-blue-100 px-3.5 py-1.5 flex items-center justify-between gap-2">
-      <div className="flex items-center gap-1.5 min-w-0 flex-1">
-        <span className="text-[#00629b] font-extrabold text-xs bg-white border border-blue-200 rounded-md px-1.5 py-0.5 leading-none shrink-0">
+    <div className="bg-gradient-to-r from-[#f0f9ff] via-[#eef8ff] to-[#f0fdfa] border-t border-b border-[#dbeafe] px-3 py-1.5 flex items-center justify-between gap-2">
+      {/* Icon Badge without text label */}
+      <div className="flex items-center gap-1.5 shrink-0">
+        <span className="text-[#00629b] font-black text-[11.5px] bg-white border border-[#bfdbfe] rounded-lg px-2 py-1 leading-none shrink-0 shadow-2xs">
           Aa
-        </span>
-        <span className="text-[11.5px] text-[#004c7a] font-bold truncate">
-          {currentPreset.label}
         </span>
       </div>
 
+      {/* Button Controls: A-, Standar, A+ (Lansia) */}
       <div className="flex items-center gap-1.5 shrink-0">
         <button
           type="button"
           disabled={isMin}
           onClick={() => onChangeIndex(Math.max(0, fontIndex - 1))}
-          className="h-[30px] px-2.5 rounded-[7px] text-xs font-bold border border-blue-300 bg-white text-[#00629b] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors hover:bg-blue-50"
+          className={`h-8 px-2.5 rounded-lg text-[11.5px] font-extrabold border cursor-pointer transition-all shadow-2xs whitespace-nowrap shrink-0 ${
+            fontIndex === 0
+              ? 'bg-[#00629b] border-[#00629b] text-white shadow-xs'
+              : 'border-[#93c5fd] bg-white text-[#00629b] hover:bg-sky-50 disabled:opacity-40 disabled:cursor-not-allowed'
+          }`}
+          title="Kecilkan teks (A-)"
         >
           A-
         </button>
         <button
           type="button"
           onClick={() => onChangeIndex(1)}
-          className={`h-[30px] px-2.5 rounded-[7px] text-xs font-bold border cursor-pointer transition-colors ${
+          className={`h-8 px-3 rounded-lg text-[11.5px] font-extrabold border cursor-pointer transition-all whitespace-nowrap shrink-0 ${
             isNormal
-              ? 'bg-[#00629b] border-[#00629b] text-white'
-              : 'bg-white border-blue-300 text-[#00629b] hover:bg-blue-50'
+              ? 'bg-[#00629b] border-[#00629b] text-white shadow-xs'
+              : 'bg-white border-[#93c5fd] text-[#00629b] hover:bg-sky-50 shadow-2xs'
           }`}
+          title="Ukuran standar"
         >
-          Normal
+          Standar
         </button>
         <button
           type="button"
           disabled={isMax}
           onClick={() => onChangeIndex(Math.min(FONT_SCALE_PRESETS.length - 1, fontIndex + 1))}
-          className="h-[30px] px-2.5 rounded-[7px] text-[12.5px] font-extrabold border border-[#0d9488] bg-[#0d9488] text-white disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors hover:bg-[#0f766e]"
+          className={`h-8 px-3 rounded-lg text-[11.5px] font-extrabold border cursor-pointer transition-all shadow-xs whitespace-nowrap shrink-0 ${
+            fontIndex >= 2
+              ? 'bg-[#0d9488] border-[#0d9488] text-white'
+              : 'border-[#0d9488] bg-teal-50 text-[#0d9488] hover:bg-[#0d9488] hover:text-white disabled:opacity-40 disabled:cursor-not-allowed'
+          }`}
+          title="Perbesar teks (Ramah Lansia)"
         >
-          A+
+          A+ (Lansia)
         </button>
       </div>
     </div>

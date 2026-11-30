@@ -1,16 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import {
-  BookOpen,
-  CheckSquare,
-  CloudUpload,
-  Lightbulb,
-  QrCode,
-  User,
-  Video,
-} from 'lucide-react';
-import { AccessibilityFontControlBar } from './components/AccessibilityFontControlBar';
+import { useCallback, useEffect, useState } from 'react';
+import { AppHeader } from './components/AppHeader';
+import { BottomNavBar } from './components/BottomNavBar';
 import { BreathingExerciseDialog } from './components/BreathingExerciseDialog';
 import { ConfirmDialog } from './components/ConfirmDialog';
+import { PatientResultSummaryDialog } from './components/PatientResultSummaryDialog';
 import { QrAccessDialog } from './components/QrAccessDialog';
 import { QrUrlSettingsDialog } from './components/QrUrlSettingsDialog';
 import { ResearchDataDialog } from './components/ResearchDataDialog';
@@ -23,21 +16,28 @@ import { EvaluationScreen } from './screens/EvaluationScreen';
 import { InfoHubScreen } from './screens/InfoHubScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import {
+  fetchSubmittedCodesFromGoogleSheets,
   getWibRealtimeString,
   sendStageToGoogleSheets,
 } from './services/googleSheetsSyncService';
 import {
+  addSubmittedCode,
+  clearActiveWorkspace,
   clearStoredSessions,
   getActiveQrWebUrl,
   getActiveSheetsWebAppUrl,
   getRelaxationVideoUrl,
+  loadActiveWorkspace,
   loadAllSessions,
+  loadSubmittedCodes,
+  ProfileDraftFields,
   removeSessionById,
   resetActiveQrWebUrl,
   resetActiveSheetsWebAppUrl,
   resetRelaxationVideoUrl,
   saveActiveQrWebUrl,
   saveActiveSheetsWebAppUrl,
+  saveActiveWorkspace,
   saveRelaxationVideoUrl,
   upsertSession,
 } from './services/storageService';
@@ -55,6 +55,7 @@ import {
   PatientSession,
   ProtectedMenuTarget,
 } from './types/models';
+import { calculateApaisScores } from './utils/apaisHelpers';
 
 function detectInitialAppMode(): AppMode {
   try {
@@ -87,14 +88,35 @@ interface PendingConfirmState {
 
 export function App() {
   const [appMode] = useState<AppMode>(() => detectInitialAppMode());
-  const [activeTab, setActiveTab] = useState<AppTab>('profile');
-  const [fontIndex, setFontIndex] = useState<number>(1);
+  const [initialWorkspace] = useState(() => loadActiveWorkspace(appMode));
+
+  const [activeTab, setActiveTab] = useState<AppTab>(() => initialWorkspace?.activeTab ?? 'profile');
+  const [fontIndex, setFontIndex] = useState<number>(() => initialWorkspace?.fontIndex ?? 1);
 
   const [allSessions, setAllSessions] = useState<PatientSession[]>(() => loadAllSessions());
-  const [currentSession, setCurrentSession] = useState<PatientSession>(() =>
-    createNewSession(detectInitialAppMode())
+  const [remoteSubmittedCodes, setRemoteSubmittedCodes] = useState<string[]>([]);
+  const [submittedCodes, setSubmittedCodes] = useState<string[]>(() =>
+    loadSubmittedCodes(loadAllSessions())
   );
-  const [kontrolWaitingForPosttest, setKontrolWaitingForPosttest] = useState(false);
+  const [currentSession, setCurrentSession] = useState<PatientSession>(
+    () => initialWorkspace?.session ?? createNewSession(appMode)
+  );
+  const [kontrolWaitingForPosttest, setKontrolWaitingForPosttest] = useState<boolean>(
+    () => initialWorkspace?.kontrolWaitingForPosttest ?? false
+  );
+  const [evalDraftAnswers, setEvalDraftAnswers] = useState<(number | null)[]>(
+    () => initialWorkspace?.evalDraftAnswers ?? [null, null, null, null, null, null]
+  );
+  const [profileDraft, setProfileDraft] = useState<ProfileDraftFields>(
+    () =>
+      initialWorkspace?.profileDraft ?? {
+        code: '',
+        age: '',
+        gender: '',
+        education: '',
+        surgery: '',
+      }
+  );
 
   const [evalSyncStatus, setEvalSyncStatus] = useState<EvaluationSyncStatus>({
     state: 'idle',
@@ -119,6 +141,7 @@ export function App() {
   const [videoModalOpen, setVideoModalOpen] = useState(false);
   const [videoSettingsOpen, setVideoSettingsOpen] = useState(false);
   const [breathingModalOpen, setBreathingModalOpen] = useState(false);
+  const [resultSummaryOpen, setResultSummaryOpen] = useState(false);
   const [researchModalOpen, setResearchModalOpen] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(() => {
     try {
@@ -147,6 +170,45 @@ export function App() {
     document.documentElement.style.setProperty('--font-scale', String(preset.scale));
     document.documentElement.setAttribute('data-font-preset', preset.id);
   }, [fontIndex]);
+
+  useEffect(() => {
+    let active = true;
+    fetchSubmittedCodesFromGoogleSheets().then((codes) => {
+      if (active && codes.length > 0) {
+        setRemoteSubmittedCodes(codes);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [sheetsWebhookUrl]);
+
+  useEffect(() => {
+    const merged = new Set([
+      ...loadSubmittedCodes(allSessions),
+      ...remoteSubmittedCodes,
+    ]);
+    setSubmittedCodes(Array.from(merged).sort());
+  }, [allSessions, remoteSubmittedCodes]);
+
+  useEffect(() => {
+    saveActiveWorkspace(appMode, {
+      session: currentSession,
+      activeTab,
+      fontIndex,
+      kontrolWaitingForPosttest,
+      evalDraftAnswers,
+      profileDraft,
+    });
+  }, [
+    appMode,
+    currentSession,
+    activeTab,
+    fontIndex,
+    kontrolWaitingForPosttest,
+    evalDraftAnswers,
+    profileDraft,
+  ]);
 
   const showTab = (tab: AppTab) => {
     setActiveTab(tab);
@@ -197,6 +259,9 @@ export function App() {
       return;
     }
 
+    if (currentSession.stage !== stage) {
+      setEvalDraftAnswers([null, null, null, null, null, null]);
+    }
     setCurrentSession((prev) => ({ ...prev, stage }));
     setKontrolWaitingForPosttest(false);
     setEvalSyncStatus({ state: 'idle', message: '' });
@@ -253,6 +318,13 @@ export function App() {
       profileDone: true,
     };
     setCurrentSession(updated);
+    setProfileDraft({
+      code: fields.code,
+      age: fields.age,
+      gender: fields.gender,
+      education: fields.education,
+      surgery: fields.surgery,
+    });
 
     if (updated.pretestDone) {
       setAllSessions((prev) => upsertSession(prev, updated));
@@ -282,7 +354,11 @@ export function App() {
       cancelLabel: 'Batal',
       onConfirm: () => {
         setConfirmState(null);
+        setResultSummaryOpen(false);
+        clearActiveWorkspace(appMode);
         setCurrentSession(createNewSession(appMode));
+        setProfileDraft({ code: '', age: '', gender: '', education: '', surgery: '' });
+        setEvalDraftAnswers([null, null, null, null, null, null]);
         setKontrolWaitingForPosttest(false);
         setEvalSyncStatus({ state: 'idle', message: '' });
         showTab('profile');
@@ -331,8 +407,7 @@ export function App() {
       return;
     }
 
-    const anxiety = answers[0] + answers[1] + answers[3] + answers[4];
-    const info = answers[2] + answers[5];
+    const { anxiety, info } = calculateApaisScores(answers);
     const measure: ApaisMeasurement = {
       answers,
       anxiety,
@@ -361,7 +436,9 @@ export function App() {
           };
 
     setCurrentSession(updatedSession);
+    addSubmittedCode(updatedSession.code);
     setAllSessions((prev) => upsertSession(prev, updatedSession));
+    setEvalDraftAnswers([null, null, null, null, null, null]);
 
     setIsSubmittingEval(true);
     setEvalSyncStatus({
@@ -393,12 +470,14 @@ export function App() {
         if (appMode === 'kontrol') {
           notify(
             'success',
-            `Data responden ${updatedSession.code} tersimpan. Tekan "Mulai Sesi Pasien Baru" untuk responden berikutnya.`
+            `Data responden ${updatedSession.code} tersimpan. Berikut kesimpulan pengukuran kecemasan Anda.`
           );
           showTab('profile');
+          setResultSummaryOpen(true);
         } else {
           notify('success', `Posttest responden ${updatedSession.code} berhasil disimpan.`);
           showTab('infohub');
+          setResultSummaryOpen(true);
         }
       }
     }, delayMs);
@@ -431,96 +510,51 @@ export function App() {
     }
   };
 
+  const calculateOverallProgress = (): number => {
+    if (currentSession.posttestDone) return 100;
+    if (appMode === 'intervensi') {
+      if (!currentSession.profileDone) return 15;
+      if (!currentSession.pretestDone) return 30;
+      const completedDomains = countCompletedDomains(currentSession.checklist);
+      return Math.min(85, Math.round(30 + (completedDomains / DOMAIN_KEYS.length) * 55));
+    } else {
+      if (!currentSession.profileDone) return 20;
+      if (!currentSession.pretestDone) return 40;
+      return 75;
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-slate-200 text-slate-800 flex justify-center">
+    <div className="min-h-screen bg-[#f1f5f9] text-[#0f172a] flex justify-center overflow-x-clip">
       <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
 
-      <div className="w-full max-w-[460px] bg-white min-h-screen flex flex-col relative shadow-xl">
-        {/* Sticky Top Header */}
-        <div className="sticky top-0 z-50 bg-white/97 backdrop-blur-md border-b border-slate-200">
-          <header className="px-3.5 pt-2.5 pb-2 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <div className="w-[34px] h-[34px] shrink-0 rounded-full bg-[#f0fdfa] text-[#0d9488] flex items-center justify-center">
-                <CheckSquare className="w-5 h-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h1 className="text-[15px] font-extrabold text-[#00629b] leading-tight truncate">
-                  Siap Operasi
-                </h1>
-                <p className="text-[10.5px] text-slate-600 font-medium truncate">
-                  Checklist Edukasi Pra-Bedah (diadaptasi dari Dawod et al., 2024)
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setQrModalOpen(true)}
-                title="QR Code Akses"
-                className="w-[38px] h-[38px] rounded-full bg-[#f0fdfa] border border-teal-200 text-[#0d9488] flex items-center justify-center cursor-pointer hover:bg-teal-100"
-              >
-                <QrCode className="w-[19px] h-[19px]" />
-              </button>
-              {appMode !== 'kontrol' && (
-                <button
-                  type="button"
-                  onClick={() => setPendingProtectedTarget(ProtectedMenuTarget.Video)}
-                  title="Pengaturan Video"
-                  className="w-[38px] h-[38px] rounded-full bg-slate-50 border border-slate-200 text-[#00629b] flex items-center justify-center cursor-pointer hover:bg-slate-100"
-                >
-                  <Video className="w-[19px] h-[19px]" />
-                </button>
-              )}
-              {/* Tombol Rekap Data Riset untuk Petugas (dilindungi password 042804, selalu aktif di kelompok kontrol & intervensi) */}
-              <button
-                type="button"
-                onClick={() => setPendingProtectedTarget(ProtectedMenuTarget.Research)}
-                title="Rekap Data Riset (Khusus Petugas)"
-                className="relative w-[38px] h-[38px] rounded-full bg-[#eef8ff] border border-blue-200 text-[#00629b] flex items-center justify-center cursor-pointer hover:bg-blue-100 shadow-2xs"
-              >
-                <CloudUpload className="w-[19px] h-[19px]" />
-                {allSessions.length > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 bg-[#0d9488] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none">
-                    {allSessions.length}
-                  </span>
-                )}
-              </button>
-            </div>
-          </header>
-
-          <AccessibilityFontControlBar fontIndex={fontIndex} onChangeIndex={setFontIndex} />
-
-          {socialBrowser.active && (
-            <div className="bg-[#f0fdfa] border-t border-teal-200 px-3.5 py-2 flex items-center justify-between gap-2.5">
-              <span className="text-[11.5px] text-[#0f766e] font-semibold leading-snug">
-                {socialBrowser.isIOS
-                  ? 'Untuk pengalaman terbaik, ketuk ikon Safari di pojok layar untuk membuka langsung di Safari.'
-                  : 'Buka halaman ini langsung di aplikasi Google Chrome.'}
-              </span>
-              {!socialBrowser.isIOS && (
-                <button
-                  type="button"
-                  onClick={openSystemBrowserFromInApp}
-                  className="bg-[#0d9488] text-white rounded-lg px-2.5 py-1.5 text-[11.5px] font-bold whitespace-nowrap cursor-pointer"
-                >
-                  Buka Chrome
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+      <div className="w-full max-w-[480px] bg-white min-h-screen flex flex-col relative shadow-[0_20px_40px_-15px_rgba(15,118,110,0.07)] border-x border-slate-200/60">
+        <AppHeader
+          appMode={appMode}
+          sessionsCount={allSessions.length}
+          progressPercent={calculateOverallProgress()}
+          fontIndex={fontIndex}
+          socialBrowser={socialBrowser}
+          onChangeFontIndex={setFontIndex}
+          onOpenQrModal={() => setQrModalOpen(true)}
+          onRequestProtectedMenu={setPendingProtectedTarget}
+          onOpenSystemBrowser={openSystemBrowserFromInApp}
+        />
 
         {/* Main Content */}
-        <main className="flex-1 px-3.5 pt-3 pb-32 overflow-y-auto">
+        <main className="flex-1 px-4 pt-3.5 pb-36 overflow-y-auto">
           {activeTab === 'profile' && (
             <ProfileScreen
               appMode={appMode}
               session={currentSession}
               allSessions={allSessions}
+              submittedCodes={submittedCodes}
+              draftProfile={profileDraft}
+              onDraftChange={setProfileDraft}
               onSaveProfile={handleSaveProfile}
               onRequestNewSession={handleRequestNewSession}
               onOpenResearchData={() => setPendingProtectedTarget(ProtectedMenuTarget.Research)}
+              onOpenResultSummary={() => setResultSummaryOpen(true)}
               onNotify={notify}
             />
           )}
@@ -542,6 +576,8 @@ export function App() {
               kontrolWaitingForPosttest={kontrolWaitingForPosttest}
               syncStatus={evalSyncStatus}
               isSubmitting={isSubmittingEval}
+              draftAnswers={evalDraftAnswers}
+              onDraftAnswersChange={setEvalDraftAnswers}
               onStartKontrolPosttest={() => openEvaluationStage('posttest')}
               onSubmitStage={handleSubmitEvaluationStage}
             />
@@ -549,6 +585,8 @@ export function App() {
 
           {activeTab === 'infohub' && appMode !== 'kontrol' && (
             <InfoHubScreen
+              session={currentSession}
+              onOpenResultSummary={() => setResultSummaryOpen(true)}
               onOpenQrModal={() => setQrModalOpen(true)}
               onOpenVideoSettings={() => setPendingProtectedTarget(ProtectedMenuTarget.Video)}
               onOpenResearchModal={() => setPendingProtectedTarget(ProtectedMenuTarget.Research)}
@@ -556,64 +594,11 @@ export function App() {
           )}
         </main>
 
-        {/* Bottom Navigation */}
-        <nav className="fixed bottom-0 left-0 right-0 max-w-[460px] mx-auto bg-white/98 backdrop-blur-md border-t border-slate-200 flex justify-around pt-2 pb-3 z-[999]">
-          <button
-            type="button"
-            onClick={() => handleSwitchTab('profile')}
-            className={`flex-1 min-h-[48px] flex flex-col items-center justify-center gap-0.5 cursor-pointer text-[11.5px] ${
-              activeTab === 'profile'
-                ? 'text-[#00629b] font-extrabold'
-                : 'text-slate-600 font-semibold'
-            }`}
-          >
-            <User className="w-6 h-6" />
-            <span>Profil</span>
-          </button>
-
-          {appMode !== 'kontrol' && (
-            <button
-              type="button"
-              onClick={() => handleSwitchTab('checklist')}
-              className={`flex-1 min-h-[48px] flex flex-col items-center justify-center gap-0.5 cursor-pointer text-[11.5px] ${
-                activeTab === 'checklist'
-                  ? 'text-[#00629b] font-extrabold'
-                  : 'text-slate-600 font-semibold'
-              }`}
-            >
-              <CheckSquare className="w-6 h-6" />
-              <span>Checklist</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => handleSwitchTab('evaluation')}
-            className={`flex-1 min-h-[48px] flex flex-col items-center justify-center gap-0.5 cursor-pointer text-[11.5px] ${
-              activeTab === 'evaluation'
-                ? 'text-[#00629b] font-extrabold'
-                : 'text-slate-600 font-semibold'
-            }`}
-          >
-            <Lightbulb className="w-6 h-6" />
-            <span>Evaluasi</span>
-          </button>
-
-          {appMode !== 'kontrol' && (
-            <button
-              type="button"
-              onClick={() => handleSwitchTab('infohub')}
-              className={`flex-1 min-h-[48px] flex flex-col items-center justify-center gap-0.5 cursor-pointer text-[11.5px] ${
-                activeTab === 'infohub'
-                  ? 'text-[#00629b] font-extrabold'
-                  : 'text-slate-600 font-semibold'
-              }`}
-            >
-              <BookOpen className="w-6 h-6" />
-              <span>Info Hub</span>
-            </button>
-          )}
-        </nav>
+        <BottomNavBar
+          appMode={appMode}
+          activeTab={activeTab}
+          onSelectTab={handleSwitchTab}
+        />
       </div>
 
       {/* Modals */}
@@ -749,6 +734,20 @@ export function App() {
         variant={confirmState?.variant}
         onConfirm={() => confirmState?.onConfirm()}
         onCancel={() => setConfirmState(null)}
+      />
+
+      <PatientResultSummaryDialog
+        open={resultSummaryOpen}
+        session={currentSession}
+        onOpenBreathing={
+          appMode !== 'kontrol'
+            ? () => {
+                setResultSummaryOpen(false);
+                setBreathingModalOpen(true);
+              }
+            : undefined
+        }
+        onClose={() => setResultSummaryOpen(false)}
       />
     </div>
   );

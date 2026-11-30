@@ -2,37 +2,42 @@
 
 :root {
   --font-scale: 1;
+  --primary: #00629b;
+  --primary-hover: #004c7a;
+  --primary-light: #eef8ff;
+  --secondary: #0d9488;
+  --secondary-hover: #0f766e;
+  --tertiary: #14b8a6;
+  --surface-canvas: #f1f5f9;
+  /* Scale typography variables proportionally without blowing up container/rem sizing */
+  --text-xs: calc(0.75rem * var(--font-scale, 1));
+  --text-sm: calc(0.875rem * var(--font-scale, 1));
+  --text-base: calc(1rem * var(--font-scale, 1));
+  --text-lg: calc(1.125rem * var(--font-scale, 1));
+  --text-xl: calc(1.25rem * var(--font-scale, 1));
 }
 
 html {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: calc(16px * var(--font-scale, 1));
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px; /* Tetap 15px konstan agar padding, margin, banner, kartu, dan grid layout tetap NORMAL & STABIL */
+  line-height: 1.55;
   -webkit-tap-highlight-color: transparent;
   text-size-adjust: 100%;
   -webkit-text-size-adjust: 100%;
 }
 
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  font-size: calc(1rem * var(--font-scale, 1));
+}
+
 code,
 pre,
 .font-mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-@keyframes breathPulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 0.88;
-  }
-  33% {
-    transform: scale(1.26);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.26);
-    opacity: 1;
-  }
-}
-
-.animate-breath-pulse {
-  animation: breathPulse 12s infinite ease-in-out;
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

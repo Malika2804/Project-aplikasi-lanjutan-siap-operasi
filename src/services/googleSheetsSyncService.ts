@@ -110,6 +110,31 @@ export async function sendStageToGoogleSheets(
   }
 }
 
+export async function fetchSubmittedCodesFromGoogleSheets(): Promise<string[]> {
+  const url = getActiveSheetsWebAppUrl();
+  if (!isValidSheetsWebAppUrl(url)) return [];
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(url, {
+      method: 'GET',
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+
+    if (!res.ok) return [];
+    const data = (await res.json()) as { submittedCodes?: unknown };
+    if (!Array.isArray(data?.submittedCodes)) return [];
+
+    return data.submittedCodes
+      .map((item) => String(item || '').trim().toUpperCase())
+      .filter((code) => /^[IK]-\d{3}$/.test(code));
+  } catch {
+    return [];
+  }
+}
+
 export async function resendSessionStagesToGoogleSheets(
   session: PatientSession
 ): Promise<{ ok: boolean; message: string }> {

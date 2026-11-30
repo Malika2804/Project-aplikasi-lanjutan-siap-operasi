@@ -73,7 +73,7 @@ export const QrUrlSettingsDialog: React.FC<QrUrlSettingsDialogProps> = ({
 
         <p className="text-xs text-slate-600 leading-relaxed mb-3">
           Tempel alamat Netlify Anda (default:{' '}
-          <code className="font-mono text-[11px] text-[#004c7a]">{DEFAULT_NETLIFY_QR_URL}</code>)
+          <code className="font-mono text-[11px] text-[#0f766e]">{DEFAULT_NETLIFY_QR_URL}</code>)
           untuk langsung diproses menjadi QR Code.
         </p>
 
@@ -85,7 +85,7 @@ export const QrUrlSettingsDialog: React.FC<QrUrlSettingsDialogProps> = ({
             <button
               type="button"
               onClick={handlePaste}
-              className="px-2.5 py-1 min-h-[32px] rounded-lg bg-[#f0fdfa] border border-teal-300 text-[#0f766e] text-[11px] font-bold cursor-pointer hover:bg-teal-100"
+              className="px-2.5 py-1 min-h-[32px] rounded-lg bg-[#f0fdfa] border border-[#ccfbf1] text-[#0f766e] text-[11px] font-bold cursor-pointer hover:bg-teal-50 transition-colors"
             >
               📋 Tempel Link
             </button>
@@ -96,15 +96,15 @@ export const QrUrlSettingsDialog: React.FC<QrUrlSettingsDialogProps> = ({
             value={rawInput}
             onChange={(e) => setRawInput(e.target.value)}
             placeholder={DEFAULT_NETLIFY_QR_URL}
-            className="w-full px-3 py-2.5 text-sm border-[1.5px] border-slate-300 rounded-xl bg-white text-slate-900 outline-none focus:border-[#00629b]"
+            className="w-full h-12 px-3.5 text-sm border-[1.5px] border-slate-300 rounded-xl bg-white text-slate-900 outline-none focus:border-[#0f766e] focus:ring-3 focus:ring-[#14b8a6]/25 transition-all"
           />
         </div>
 
-        <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center mt-2">
-          <div className="text-[11px] font-bold text-[#004c7a] mb-1.5">
+        <div className="bg-[#f8fafc] border border-slate-200 rounded-2xl p-3 text-center mt-2.5">
+          <div className="text-[11px] font-bold text-[#0f766e] mb-2">
             Pratinjau QR Code Otomatis:
           </div>
-          <div className="inline-block bg-white border border-slate-300 rounded-xl p-1.5">
+          <div className="inline-block bg-white border border-slate-200 rounded-xl p-2 shadow-2xs">
             <canvas
               ref={previewCanvasRef}
               width={148}
@@ -112,12 +112,12 @@ export const QrUrlSettingsDialog: React.FC<QrUrlSettingsDialogProps> = ({
               className="w-[132px] h-[132px] block"
             />
           </div>
-          <div className="font-mono text-[10.5px] text-[#0d9488] font-bold break-all mt-1.5">
+          <div className="font-mono text-[10.5px] text-[#0f766e] font-bold break-all mt-2">
             {normalizedUrl}
           </div>
         </div>
 
-        <div className="flex items-center gap-2 mt-3.5">
+        <div className="flex items-center gap-2 mt-4">
           <button
             type="button"
             onClick={() => {
@@ -125,14 +125,14 @@ export const QrUrlSettingsDialog: React.FC<QrUrlSettingsDialogProps> = ({
               setRawInput(def);
               onReset();
             }}
-            className="flex-1 min-h-[42px] rounded-xl bg-[#f0fdfa] border-[1.5px] border-teal-300 text-[#0f766e] text-xs font-bold px-3 py-2 cursor-pointer hover:bg-teal-100"
+            className="flex-1 min-h-[46px] rounded-xl bg-[#f0fdfa] border border-[#ccfbf1] text-[#0f766e] text-xs font-bold px-3 py-2 cursor-pointer hover:bg-teal-50 transition-colors"
           >
             Reset Default
           </button>
           <button
             type="button"
             onClick={() => onSave(rawInput)}
-            className="flex-[1.4] min-h-[42px] rounded-xl bg-[#00629b] text-white text-sm font-bold px-3.5 py-2 cursor-pointer hover:bg-[#004c7a]"
+            className="flex-[1.4] min-h-[46px] rounded-xl bg-[#0f766e] hover:bg-[#115e59] active:scale-[0.98] text-white text-sm font-bold px-3.5 py-2 cursor-pointer shadow-[0_4px_12px_rgba(15,118,110,0.25)] transition-all"
           >
             Simpan Link
           </button>

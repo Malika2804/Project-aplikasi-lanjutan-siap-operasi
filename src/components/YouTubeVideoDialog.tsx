@@ -64,7 +64,7 @@ export const YouTubeVideoDialog: React.FC<YouTubeVideoDialogProps> = ({
           href={videoUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-full min-h-[44px] bg-[#00629b] hover:bg-[#004c7a] text-white text-sm font-bold px-3.5 py-2.5 rounded-xl flex items-center justify-center gap-2 no-underline mb-2"
+          className="w-full min-h-[46px] bg-[#0f766e] hover:bg-[#115e59] active:scale-[0.98] text-white text-sm font-bold px-3.5 py-2.5 rounded-xl flex items-center justify-center gap-2 no-underline mb-2.5 shadow-[0_4px_12px_rgba(15,118,110,0.25)] transition-all"
         >
           <ExternalLink className="w-4 h-4" />
           <span>Buka di Aplikasi YouTube</span>
@@ -74,14 +74,14 @@ export const YouTubeVideoDialog: React.FC<YouTubeVideoDialogProps> = ({
           <button
             type="button"
             onClick={onMarkCompleted}
-            className="flex-[1.35] min-h-[40px] rounded-xl bg-[#f0fdfa] border-[1.5px] border-teal-300 text-[#0f766e] text-xs font-bold px-3 py-2 cursor-pointer hover:bg-teal-100"
+            className="flex-[1.35] min-h-[42px] rounded-xl bg-[#f0fdfa] border border-[#ccfbf1] text-[#0f766e] text-xs font-bold px-3 py-2 cursor-pointer hover:bg-teal-50 transition-colors"
           >
             ✓ Tandai Selesai
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 min-h-[40px] rounded-xl bg-slate-50 border-[1.5px] border-slate-300 text-slate-700 text-xs font-bold px-3 py-2 cursor-pointer hover:bg-slate-100"
+            className="flex-1 min-h-[42px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3 py-2 cursor-pointer transition-colors"
           >
             Tutup
           </button>

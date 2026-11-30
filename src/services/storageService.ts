@@ -11,6 +11,7 @@ import {
 } from '../types/models';
 
 export const SESSIONS_STORAGE_KEY = 'siap_operasi_sessions_v2';
+export const SUBMITTED_CODES_STORAGE_KEY = 'siap_operasi_submitted_codes_v1';
 export const SHEETS_WEBHOOK_STORAGE_KEY = 'siap_operasi_sheets_webhook_url';
 export const VIDEO_STORAGE_KEY = 'siap_operasi_video_relaxation_v2';
 export const QR_URL_STORAGE_KEY = 'siap_operasi_qr_net_url_v1';
@@ -140,7 +141,7 @@ export function getRelaxationVideoUrl(): string {
     const raw = localStorage.getItem(VIDEO_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as { pain?: string };
-      if (parsed && parsed.pain) {
+      if (parsed && parsed.pain && !parsed.pain.includes('TPIEEQtAUjg')) {
         return normalizeVideoUrl(parsed.pain, DEFAULT_RELAXATION_VIDEO_URL);
       }
     }
@@ -175,35 +176,9 @@ export function loadAllSessions(): PatientSession[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.map((item) => {
-      const checklist = createEmptyChecklist();
-      if (item && typeof item.checklist === 'object' && item.checklist !== null) {
-        for (const k of DOMAIN_KEYS) {
-          checklist[k] = Boolean(item.checklist[k]);
-        }
-      }
-      const submittedStages: Record<EvaluationStage, boolean> = {
-        pretest: Boolean(item.submittedStages?.pretest || item.pretestDone),
-        posttest: Boolean(item.submittedStages?.posttest || item.posttestDone),
-      };
-      return {
-        id: Number(item.id) || Date.now(),
-        code: String(item.code || ''),
-        group: item.group === 'Kontrol' ? 'Kontrol' : 'Intervensi',
-        age: String(item.age || ''),
-        gender: String(item.gender || ''),
-        education: String(item.education || ''),
-        surgery: String(item.surgery || ''),
-        profileDone: Boolean(item.profileDone),
-        pretestDone: Boolean(item.pretestDone),
-        posttestDone: Boolean(item.posttestDone),
-        checklist,
-        pre: item.pre || null,
-        post: item.post || null,
-        stage: item.stage === 'posttest' ? 'posttest' : 'pretest',
-        submittedStages,
-      } satisfies PatientSession;
-    });
+    return parsed
+      .map((item) => sanitizeSession(item, 'Intervensi'))
+      .filter((s): s is PatientSession => s !== null);
   } catch {
     return [];
   }
@@ -225,19 +200,230 @@ export function upsertSession(
   const idx = sessions.findIndex((s) => s.id === snapshot.id);
   const next = idx >= 0 ? sessions.map((s, i) => (i === idx ? snapshot : s)) : [...sessions, snapshot];
   saveAllSessions(next);
+  if (snapshot.code) {
+    addSubmittedCode(snapshot.code);
+  }
   return next;
 }
 
 export function removeSessionById(sessions: PatientSession[], id: number): PatientSession[] {
+  const target = sessions.find((s) => s.id === id);
   const next = sessions.filter((s) => s.id !== id);
   saveAllSessions(next);
+  if (target?.code && !next.some((s) => s.code === target.code)) {
+    removeSubmittedCode(target.code);
+  }
   return next;
 }
 
 export function clearStoredSessions(): void {
   try {
     localStorage.removeItem(SESSIONS_STORAGE_KEY);
+    localStorage.removeItem(SUBMITTED_CODES_STORAGE_KEY);
   } catch {
     // ignore
   }
 }
+
+export function loadSubmittedCodes(sessions: PatientSession[] = []): string[] {
+  const codeSet = new Set<string>();
+  try {
+    const raw = localStorage.getItem(SUBMITTED_CODES_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        for (const item of parsed) {
+          const clean = String(item || '').trim().toUpperCase();
+          if (/^[IK]-\d{3}$/.test(clean)) {
+            codeSet.add(clean);
+          }
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  for (const s of sessions) {
+    const clean = String(s.code || '').trim().toUpperCase();
+    if (/^[IK]-\d{3}$/.test(clean)) {
+      codeSet.add(clean);
+    }
+  }
+
+  return Array.from(codeSet).sort();
+}
+
+export function addSubmittedCode(code: string): string[] {
+  const clean = String(code || '').trim().toUpperCase();
+  const current = new Set(loadSubmittedCodes());
+  if (/^[IK]-\d{3}$/.test(clean)) {
+    current.add(clean);
+    try {
+      localStorage.setItem(SUBMITTED_CODES_STORAGE_KEY, JSON.stringify(Array.from(current).sort()));
+    } catch {
+      // ignore
+    }
+  }
+  return Array.from(current).sort();
+}
+
+export function removeSubmittedCode(code: string): string[] {
+  const clean = String(code || '').trim().toUpperCase();
+  const current = new Set(loadSubmittedCodes());
+  if (current.delete(clean)) {
+    try {
+      localStorage.setItem(SUBMITTED_CODES_STORAGE_KEY, JSON.stringify(Array.from(current).sort()));
+    } catch {
+      // ignore
+    }
+  }
+  return Array.from(current).sort();
+}
+
+export interface ProfileDraftFields {
+  code: string;
+  age: string;
+  gender: string;
+  education: string;
+  surgery: string;
+}
+
+export interface ActiveWorkspaceState {
+  session: PatientSession;
+  activeTab: 'profile' | 'checklist' | 'evaluation' | 'infohub';
+  fontIndex: number;
+  kontrolWaitingForPosttest: boolean;
+  evalDraftAnswers: (number | null)[];
+  profileDraft: ProfileDraftFields;
+}
+
+const ACTIVE_WORKSPACE_KEY_PREFIX = 'siap_operasi_active_workspace_v1_';
+
+function sanitizeSession(item: unknown, fallbackGroup: 'Intervensi' | 'Kontrol'): PatientSession | null {
+  if (!item || typeof item !== 'object') return null;
+  const raw = item as Record<string, unknown>;
+  const checklist = createEmptyChecklist();
+  if (raw.checklist && typeof raw.checklist === 'object' && raw.checklist !== null) {
+    const rawChecklist = raw.checklist as Record<string, unknown>;
+    for (const k of DOMAIN_KEYS) {
+      checklist[k] = Boolean(rawChecklist[k]);
+    }
+  }
+  const rawSubmitted =
+    raw.submittedStages && typeof raw.submittedStages === 'object' && raw.submittedStages !== null
+      ? (raw.submittedStages as Record<string, unknown>)
+      : {};
+
+  const submittedStages: Record<EvaluationStage, boolean> = {
+    pretest: Boolean(rawSubmitted.pretest || raw.pretestDone),
+    posttest: Boolean(rawSubmitted.posttest || raw.posttestDone),
+  };
+
+  return {
+    id: Number(raw.id) || Date.now(),
+    code: String(raw.code || ''),
+    group: raw.group === 'Kontrol' ? 'Kontrol' : raw.group === 'Intervensi' ? 'Intervensi' : fallbackGroup,
+    age: String(raw.age || ''),
+    gender: String(raw.gender || ''),
+    education: String(raw.education || ''),
+    surgery: String(raw.surgery || ''),
+    profileDone: Boolean(raw.profileDone),
+    pretestDone: Boolean(raw.pretestDone),
+    posttestDone: Boolean(raw.posttestDone),
+    checklist,
+    pre: (raw.pre as PatientSession['pre']) || null,
+    post: (raw.post as PatientSession['post']) || null,
+    stage: raw.stage === 'posttest' ? 'posttest' : 'pretest',
+    submittedStages,
+  };
+}
+
+export function loadActiveWorkspace(appMode: 'intervensi' | 'kontrol'): ActiveWorkspaceState | null {
+  try {
+    const raw = localStorage.getItem(`${ACTIVE_WORKSPACE_KEY_PREFIX}${appMode}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const fallbackGroup = appMode === 'kontrol' ? 'Kontrol' : 'Intervensi';
+    const session = sanitizeSession(parsed.session, fallbackGroup);
+    if (!session) return null;
+
+    const rawTab = String(parsed.activeTab || 'profile');
+    let activeTab: ActiveWorkspaceState['activeTab'] =
+      rawTab === 'checklist' || rawTab === 'evaluation' || rawTab === 'infohub' ? rawTab : 'profile';
+
+    if (appMode === 'kontrol' && (activeTab === 'checklist' || activeTab === 'infohub')) {
+      activeTab = session.profileDone ? 'evaluation' : 'profile';
+    }
+    if (activeTab !== 'profile' && !session.profileDone) {
+      activeTab = 'profile';
+    }
+    if ((activeTab === 'checklist' || activeTab === 'infohub') && !session.pretestDone) {
+      activeTab = session.profileDone ? 'evaluation' : 'profile';
+    }
+
+    let kontrolWaitingForPosttest = Boolean(parsed.kontrolWaitingForPosttest);
+    if (appMode === 'kontrol' && session.pretestDone && !session.posttestDone && session.stage === 'pretest') {
+      kontrolWaitingForPosttest = true;
+    }
+    if (appMode === 'intervensi' && session.pretestDone && !session.posttestDone && session.stage === 'pretest' && activeTab === 'evaluation') {
+      activeTab = 'checklist';
+    }
+    if (session.posttestDone && activeTab === 'evaluation') {
+      activeTab = appMode === 'kontrol' ? 'profile' : 'infohub';
+    }
+
+    const fontIndexRaw = Number(parsed.fontIndex);
+    const fontIndex = Number.isInteger(fontIndexRaw) && fontIndexRaw >= 0 && fontIndexRaw <= 3 ? fontIndexRaw : 1;
+
+    const rawEval = Array.isArray(parsed.evalDraftAnswers) ? parsed.evalDraftAnswers : [];
+    const evalDraftAnswers: (number | null)[] = Array.from({ length: 6 }, (_, i) => {
+      const val = rawEval[i];
+      return typeof val === 'number' && val >= 1 && val <= 5 ? val : null;
+    });
+
+    const rawProfile =
+      parsed.profileDraft && typeof parsed.profileDraft === 'object'
+        ? (parsed.profileDraft as Record<string, unknown>)
+        : {};
+
+    const profileDraft: ProfileDraftFields = {
+      code: String(rawProfile.code ?? session.code ?? ''),
+      age: String(rawProfile.age ?? session.age ?? ''),
+      gender: String(rawProfile.gender ?? session.gender ?? ''),
+      education: String(rawProfile.education ?? session.education ?? ''),
+      surgery: String(rawProfile.surgery ?? session.surgery ?? ''),
+    };
+
+    return {
+      session,
+      activeTab,
+      fontIndex,
+      kontrolWaitingForPosttest,
+      evalDraftAnswers,
+      profileDraft,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveActiveWorkspace(
+  appMode: 'intervensi' | 'kontrol',
+  state: ActiveWorkspaceState
+): void {
+  try {
+    localStorage.setItem(`${ACTIVE_WORKSPACE_KEY_PREFIX}${appMode}`, JSON.stringify(state));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function clearActiveWorkspace(appMode: 'intervensi' | 'kontrol'): void {
+  try {
+    localStorage.removeItem(`${ACTIVE_WORKSPACE_KEY_PREFIX}${appMode}`);
+  } catch {
+    // ignore
+  }
+}
+

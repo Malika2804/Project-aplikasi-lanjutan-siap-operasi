@@ -17,10 +17,10 @@ export const ToastBanner: React.FC<ToastBannerProps> = ({ toast, onDismiss }) =>
 
   const styles =
     toast.type === 'success'
-      ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+      ? 'bg-[#d1fae5] border-[#a7f3d0] text-[#059669]'
       : toast.type === 'error'
-        ? 'bg-red-50 border-red-300 text-red-900'
-        : 'bg-sky-50 border-sky-300 text-sky-900';
+        ? 'bg-[#ffe4e6] border-[#fecdd3] text-[#e11d48]'
+        : 'bg-[#f0fdfa] border-[#ccfbf1] text-[#0f766e]';
 
   const Icon =
     toast.type === 'success'

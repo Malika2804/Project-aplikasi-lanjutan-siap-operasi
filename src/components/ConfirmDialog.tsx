@@ -38,23 +38,23 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           </button>
         </div>
 
-        <p className="text-[13px] text-slate-700 leading-relaxed mb-4">{message}</p>
+        <p className="text-[13px] text-slate-600 leading-relaxed mb-4">{message}</p>
 
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 min-h-[42px] rounded-xl bg-[#f0fdfa] border border-teal-300 text-[#0f766e] text-xs font-bold px-3 py-2 cursor-pointer hover:bg-teal-100"
+            className="flex-1 min-h-[44px] rounded-xl bg-[#f0fdfa] border border-[#ccfbf1] text-[#0f766e] text-xs font-bold px-3 py-2 cursor-pointer hover:bg-teal-50 transition-colors"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className={`flex-[1.3] min-h-[42px] rounded-xl text-white text-xs font-bold px-3 py-2 cursor-pointer ${
+            className={`flex-[1.3] min-h-[44px] rounded-xl text-white text-xs font-bold px-3 py-2 cursor-pointer transition-all active:scale-[0.98] ${
               variant === 'danger'
-                ? 'bg-red-600 hover:bg-red-700'
-                : 'bg-[#00629b] hover:bg-[#004c7a]'
+                ? 'bg-[#e11d48] hover:bg-rose-700 shadow-[0_4px_12px_rgba(225,29,72,0.25)]'
+                : 'bg-[#0f766e] hover:bg-[#115e59] shadow-[0_4px_12px_rgba(15,118,110,0.25)]'
             }`}
           >
             {confirmLabel}

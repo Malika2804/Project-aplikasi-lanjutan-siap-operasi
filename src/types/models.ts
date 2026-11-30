@@ -61,6 +61,9 @@ export interface ChecklistDomain {
   badge: string;
   title: string;
   description: string;
+  image?: string;
+  imageAlt?: string;
+  imageCaption?: string;
   stepBoxes: ChecklistStepBox[];
   afterActionStepBoxes?: ChecklistStepBox[];
   reassurance?: string;
@@ -86,10 +89,10 @@ export interface FontScalePreset {
 }
 
 export const FONT_SCALE_PRESETS: FontScalePreset[] = [
-  { id: FontScalePresetId.Small, scale: 0.9, label: 'Ukuran Huruf: Kecil (90%)' },
-  { id: FontScalePresetId.Normal, scale: 1.0, label: 'Ukuran Huruf: Normal (100%)' },
-  { id: FontScalePresetId.Large, scale: 1.15, label: 'Ukuran Huruf: Besar (115%)' },
-  { id: FontScalePresetId.ExtraLarge, scale: 1.3, label: 'Ukuran Huruf: Sangat Besar (130%)' },
+  { id: FontScalePresetId.Small, scale: 0.94, label: 'Kecil' },
+  { id: FontScalePresetId.Normal, scale: 1.0, label: 'Standar' },
+  { id: FontScalePresetId.Large, scale: 1.10, label: 'Besar (Lansia)' },
+  { id: FontScalePresetId.ExtraLarge, scale: 1.18, label: 'Ekstra Besar' },
 ];
 
 export enum ProtectedMenuTarget {

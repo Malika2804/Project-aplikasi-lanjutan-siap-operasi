@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, Lock, X } from 'lucide-react';
 import { STAFF_ACCESS_PASSWORD, STAFF_PASSWORD_SHA256 } from '../data/checklistData';
 import { ProtectedMenuTarget } from '../types/models';
-import { sha256Hex } from '../utils/qrCodeGenerator';
+import { sha256Hex } from '../utils/cryptoAndExport';
 
 export type ProtectedAuthTarget =
   | ProtectedMenuTarget
@@ -68,7 +68,7 @@ export const StaffPasswordDialog: React.FC<StaffPasswordDialogProps> = ({
       <div className="bg-white rounded-3xl w-full max-w-[420px] max-h-[85vh] overflow-y-auto p-5 shadow-2xl">
         <div className="flex items-center justify-between gap-2.5 border-b border-slate-200 pb-3 mb-3.5">
           <div className="flex items-center gap-2">
-            <Lock className="w-4 h-4 text-[#00629b]" />
+            <Lock className="w-4 h-4 text-[#0f766e]" />
             <h3 className="text-base font-extrabold text-slate-900">Akses Khusus Petugas</h3>
           </div>
           <button
@@ -104,13 +104,13 @@ export const StaffPasswordDialog: React.FC<StaffPasswordDialogProps> = ({
                 }}
                 autoComplete="off"
                 placeholder="Masukkan kata sandi petugas"
-                className="w-full px-3 py-2.5 pr-10 text-base border-[1.5px] border-slate-300 rounded-xl bg-white text-slate-900 outline-none focus:border-[#00629b]"
+                className="w-full h-12 px-3.5 pr-10 text-base border-[1.5px] border-slate-300 rounded-xl bg-white text-slate-900 outline-none focus:border-[#0f766e] focus:ring-3 focus:ring-[#14b8a6]/25 transition-all"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Sembunyikan sandi' : 'Tampilkan sandi'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 p-1 cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 p-1 cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -118,7 +118,7 @@ export const StaffPasswordDialog: React.FC<StaffPasswordDialogProps> = ({
           </div>
 
           {hasError && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-3 py-2.5 rounded-xl text-xs font-semibold mt-2">
+            <div className="bg-rose-50 border border-rose-200 text-[#e11d48] px-3.5 py-2.5 rounded-xl text-xs font-semibold mt-2.5">
               Password salah. Menu ini khusus untuk petugas/peneliti.
             </div>
           )}
@@ -127,13 +127,13 @@ export const StaffPasswordDialog: React.FC<StaffPasswordDialogProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 min-h-[42px] rounded-xl bg-[#f0fdfa] border-[1.5px] border-teal-300 text-[#0f766e] text-xs font-bold px-3 py-2 cursor-pointer hover:bg-teal-100"
+              className="flex-1 min-h-[46px] rounded-xl bg-[#f0fdfa] border border-[#ccfbf1] text-[#0f766e] text-xs font-bold px-3 py-2 cursor-pointer hover:bg-teal-50 transition-colors"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="flex-[1.4] min-h-[42px] rounded-xl bg-[#00629b] text-white text-sm font-bold px-3.5 py-2 cursor-pointer hover:bg-[#004c7a]"
+              className="flex-[1.4] min-h-[46px] rounded-xl bg-[#0f766e] hover:bg-[#115e59] active:scale-[0.98] text-white text-sm font-bold px-3.5 py-2 cursor-pointer shadow-[0_4px_12px_rgba(15,118,110,0.25)] transition-all"
             >
               Buka Akses
             </button>

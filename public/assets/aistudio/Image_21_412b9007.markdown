@@ -1,0 +1,243 @@
+---
+name: Clinical Serenity
+colors:
+  surface: '#f8f9ff'
+  surface-dim: '#cbdbf5'
+  surface-bright: '#f8f9ff'
+  surface-container-lowest: '#ffffff'
+  surface-container-low: '#eff4ff'
+  surface-container: '#e5eeff'
+  surface-container-high: '#dce9ff'
+  surface-container-highest: '#d3e4fe'
+  on-surface: '#0b1c30'
+  on-surface-variant: '#3e4947'
+  inverse-surface: '#213145'
+  inverse-on-surface: '#eaf1ff'
+  outline: '#6e7977'
+  outline-variant: '#bdc9c6'
+  surface-tint: '#006a63'
+  primary: '#005c55'
+  on-primary: '#ffffff'
+  primary-container: '#0f766e'
+  on-primary-container: '#a3faef'
+  inverse-primary: '#80d5cb'
+  secondary: '#006398'
+  on-secondary: '#ffffff'
+  secondary-container: '#5bb8fe'
+  on-secondary-container: '#00476e'
+  tertiary: '#005c52'
+  on-tertiary: '#ffffff'
+  tertiary-container: '#00776b'
+  on-tertiary-container: '#84ffec'
+  error: '#ba1a1a'
+  on-error: '#ffffff'
+  error-container: '#ffdad6'
+  on-error-container: '#93000a'
+  primary-fixed: '#9cf2e8'
+  primary-fixed-dim: '#80d5cb'
+  on-primary-fixed: '#00201d'
+  on-primary-fixed-variant: '#00504a'
+  secondary-fixed: '#cce5ff'
+  secondary-fixed-dim: '#93ccff'
+  on-secondary-fixed: '#001d31'
+  on-secondary-fixed-variant: '#004b73'
+  tertiary-fixed: '#71f8e4'
+  tertiary-fixed-dim: '#4fdbc8'
+  on-tertiary-fixed: '#00201c'
+  on-tertiary-fixed-variant: '#005048'
+  background: '#f8f9ff'
+  on-background: '#0b1c30'
+  surface-variant: '#d3e4fe'
+typography:
+  headline-xl:
+    fontFamily: Inter
+    fontSize: 2.25rem
+    fontWeight: '700'
+    lineHeight: 2.75rem
+    letterSpacing: -0.025em
+  headline-xl-mobile:
+    fontFamily: Inter
+    fontSize: 1.75rem
+    fontWeight: '700'
+    lineHeight: 2.25rem
+    letterSpacing: -0.02em
+  headline-lg:
+    fontFamily: Inter
+    fontSize: 1.75rem
+    fontWeight: '600'
+    lineHeight: 2.25rem
+    letterSpacing: -0.02em
+  headline-lg-mobile:
+    fontFamily: Inter
+    fontSize: 1.375rem
+    fontWeight: '600'
+    lineHeight: 1.875rem
+    letterSpacing: -0.015em
+  headline-md:
+    fontFamily: Inter
+    fontSize: 1.25rem
+    fontWeight: '600'
+    lineHeight: 1.75rem
+    letterSpacing: -0.015em
+  title-sm:
+    fontFamily: Inter
+    fontSize: 1.0625rem
+    fontWeight: '600'
+    lineHeight: 1.5rem
+  body-lg:
+    fontFamily: Inter
+    fontSize: 1.125rem
+    fontWeight: '400'
+    lineHeight: 1.75rem
+  body-md:
+    fontFamily: Inter
+    fontSize: 1rem
+    fontWeight: '400'
+    lineHeight: 1.625rem
+  body-sm:
+    fontFamily: Inter
+    fontSize: 0.875rem
+    fontWeight: '400'
+    lineHeight: 1.375rem
+  label-lg:
+    fontFamily: Inter
+    fontSize: 0.9375rem
+    fontWeight: '600'
+    lineHeight: 1.25rem
+    letterSpacing: 0.01em
+  label-md:
+    fontFamily: Inter
+    fontSize: 0.8125rem
+    fontWeight: '500'
+    lineHeight: 1.125rem
+    letterSpacing: 0.02em
+  label-sm:
+    fontFamily: Inter
+    fontSize: 0.6875rem
+    fontWeight: '600'
+    lineHeight: 0.875rem
+    letterSpacing: 0.04em
+rounded:
+  sm: 0.25rem
+  DEFAULT: 0.5rem
+  md: 0.75rem
+  lg: 1rem
+  xl: 1.5rem
+  full: 9999px
+spacing:
+  gutter: 1rem
+  gutter-md: 1.5rem
+  margin: 1rem
+  margin-md: 1.5rem
+  margin-lg: 2.5rem
+  space-xs: 0.25rem
+  space-sm: 0.5rem
+  space-md: 1rem
+  space-lg: 1.5rem
+  space-xl: 2rem
+  space-2xl: 3rem
+---
+
+## Brand & Style
+
+This design system is tailored for clinical patient engagement and pre-operative preparation, specifically targeted at reducing surgical anxiety and providing cognitive clarity for patients undergoing pre-anesthesia evaluation (APAIS checklist) and surgical workflows. The UI must project unwavering medical authority, psychological comfort, and crystalline legibility.
+
+### Design Movement & Aesthetic
+The visual direction blends **Modern Clinical Precision** with **Atmospheric Softness**:
+- **Clarity over Density**: Generous negative space balances information-dense clinical questionnaires.
+- **Calming Depth**: Subtle translucent layers and diffused oceanic-tinted shadows mitigate the clinical sterility often associated with hospital software, replacing stress with focused reassurance.
+- **Cognitive Accessibility**: Strict visual hierarchy, high affordance states, and touch-first interactions (touch targets ≥ 44px) ensure effortless operation for patients under pre-operative distress or varying degrees of digital literacy.
+
+## Colors
+
+The palette balances authoritative surgical teals and oceanic blues with soothing mint accents and balanced slate neutrals to foster clinical confidence while keeping anxiety low.
+
+### Palette Architecture
+- **Primary (`#0f766e` - Deep Clinical Teal)**: Anchors key operational triggers, clinical completion states, headers, and principal brand elements.
+- **Secondary (`#0284c7` - Ocean Navy/Cerulean)**: Applied to informational badges, active navigation items, interactive links, and secondary pathways.
+- **Tertiary (`#14b8a6` - Vivid Aquamarine)**: Used for progressive feedback, affirmative checkmarks, completion percentages, and micro-delights.
+- **Neutral (`#64748b` - Slate Balance)**: Governs secondary text, structural rules, inactive states, and accessible iconography.
+
+### Surface System
+- **App Canvas**: Soft, low-strain cool wash (`#f8fafc` grading to `#f1f5f9`).
+- **Elevated Cards**: Pure clinical white (`#ffffff`) preserving optimal contrast against slate typography.
+- **Accent Tints**: Soft mint tint (`#ccfbf1`) reserved for container highlights, APAIS score feedback backdrops, and active toggle surfaces.
+- **Semantic Signals**:
+  - Critical/Anxiety flags: Soft Crimson (`#e11d48`) on rose tint (`#ffe4e6`).
+  - Warning/Precautions: Warm Amber (`#d97706`) on light honey (`#fef3c7`).
+  - Success/Cleared: Deep Emerald (`#059669`) on mint wash (`#d1fae5`).
+
+## Typography
+
+The typographic system utilizes **Inter** across all hierarchies to ensure immediate legibility, high x-height rendering on mobile OLED displays, and neutral, calming comprehension.
+
+### Typographic Principles
+- **Anxiety-Aware Line Heights**: Body text scales with comfortable, relaxed line heights (150%–160%) to prevent reading fatigue when navigating critical medical protocols (e.g., NPO fasting rules, medication schedules).
+- **Proportional Tracking**: Tighter letter spacing on display headlines for cohesive visual weight; open letter spacing on labels and numeric scale indicators for immediate visual parsing.
+- **Tabular Numerals**: Time stamps, countdown clocks to surgery, and APAIS rating points must invoke tabular figures (`font-variant-numeric: tabular-nums`) to avoid layout jumps during validation.
+
+## Layout & Spacing
+
+The layout architecture implements a **Hybrid Framed Mobile-First Grid System**. On mobile devices, views span edge-to-edge with safe-inset padding. On desktop and wide displays, the clinical workflow centers into an ergonomic, focused mobile application viewport (maximum width: 480px for patient self-evaluation flow; 1024px for doctor/pre-op dashboard).
+
+### Layout Specifications
+- **Mobile (< 640px)**: 4-column fluid layout with `1rem` margins and `1rem` gutters. Touch components must expand across full row widths or 2-column equal splits.
+- **Tablet & Framed Desktop (≥ 640px)**: 12-column layout. When rendered as a standalone patient companion, the central viewport locks to a centered card frame with an outer canvas wash (`#f1f5f9`), framed by `2rem` to `2.5rem` structural gutters.
+- **Vertical Rhythm**: Built upon a strict 4px/8px incremental rhythm. Clinical questionnaires enforce `space-lg` (24px) between question clusters to prevent cognitive crowding.
+
+## Elevation & Depth
+
+This design system favors **Ambient Teal Tints and Soft Glassmorphism** over harsh, dark shadows to keep clinical interfaces friendly, approachable, and weightless.
+
+### Hierarchy Tiers
+- **Tier 0 (Base Canvas)**: Flat `#f8fafc` background with no elevation.
+- **Tier 1 (Surface Cards & Question Containers)**: Pure `#ffffff` surface, reinforced with an ultra-fine border (`1px solid #e2e8f0`) and a diffused ocean ambient shadow (`0 2px 8px -2px rgba(15, 118, 110, 0.04), 0 1px 4px -1px rgba(0, 0, 0, 0.03)`).
+- **Tier 2 (Interactive Floating Triggers & Segmented Bars)**: Soft elevation (`0 8px 20px -4px rgba(15, 118, 110, 0.10)`) paired with low-contrast teal borders (`rgba(15, 118, 110, 0.12)`).
+- **Tier 3 (Modals, APAIS Bottom Sheets, Sticky Navigation)**: Elevated translucent glass layers (`background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(12px)`) framed by a soft tinted drop shadow (`0 20px 32px -8px rgba(15, 23, 42, 0.12)`).
+
+## Shapes
+
+The shape language uses **Organic Structural Softness** (`roundedness: 2`). Sharp corners are eliminated to evoke human warmth, emotional safety, and clinical gentleness.
+
+### Corner Radius Applications
+- **Base Elements (Buttons, Inputs, Likert Nodes)**: `0.75rem` (`rounded-xl` / 12px) to provide balanced, finger-friendly tactile anchors.
+- **Primary Content Cards & Containers**: `1rem` to `1.25rem` (`rounded-2xl` / 16px–20px) to form welcoming clinical modules.
+- **Progress Badges & Status Chips**: Continuous pill curves (`9999px`) to visually separate diagnostic metadata from actionable inputs.
+- **Bottom Drawers & Modals**: Top-anchored rounded curves (`1.5rem` / 24px) for intuitive sheet affordances.
+
+## Components
+
+### 1. Buttons
+- **Primary Action (e.g., "Mulai Evaluasi", "Kirim Checklist")**:
+  - Height: Minimum 48px (exceeding standard 44px for high dexterity support).
+  - Background: Primary Teal (`#0f766e`), active/pressed `#115e59`.
+  - Content: Pure White (`#ffffff`), `label-lg`, center-aligned.
+  - Shadow: `0 4px 12px rgba(15, 118, 110, 0.25)`.
+- **Secondary Action**:
+  - Background: Tinted Aquamarine wash (`#f0fdfa`), border: `1px solid #ccfbf1`.
+  - Content: Primary Teal (`#0f766e`), `label-lg`.
+
+### 2. Likert Scale Buttons (APAIS Questionnaire)
+- Horizontal 5-point touch nodes designed for intuitive pre-op anxiety scaling (1 = "Sama sekali tidak cemas", 5 = "Sangat cemas"):
+  - Touch Target: 48px × 48px square nodes or full-width segmented rows.
+  - Inactive State: Pure white surface, subtle slate border (`#e2e8f0`), text color `#64748b`.
+  - Selected State: Background Primary Teal (`#0f766e`) with crisp white numeric glyph and an outer soft ring (`3px solid #ccfbf1`).
+  - Motion: Sub-second spring feedback (150ms transform scale `0.97` on press).
+
+### 3. Glassmorphic App Header & Progress Tracker
+- Header: Sticky top positioning, translucent white (`rgba(255, 255, 255, 0.85)`), backdrop blur of 12px, border-bottom `1px solid rgba(226, 232, 240, 0.6)`.
+- Step Progress Bar: Track height 6px, background `#e2e8f0`, filled with animated teal-to-aquamarine gradient (`linear-gradient(90deg, #0f766e, #14b8a6)`), rounded fully (`9999px`).
+
+### 4. Interactive Segmented Tabs
+- Pill-shaped background container in `#f1f5f9` with 4px internal inset padding.
+- Active Segment: Pure white card surface, rounded `0.5rem`, cast with micro-shadow (`0 1px 3px rgba(0, 0, 0, 0.08)`), text `#0f766e` with semi-bold weight.
+- Inactive Segment: Transparent background, text `#64748b`, transitioning smoothly on tap.
+
+### 5. Cards & Informational Modules (Surgical Education)
+- Medical cards utilize pure `#ffffff` backgrounds, paired with dedicated category badges (e.g., "Puasa Pre-Op", "Anestesi Regional").
+- Edge Treatment: 1px border `#f1f5f9` elevated on Tier 1 ambient teal shadow.
+- Left-rail accent indicator: A 4px vertical teal bar on the card edge signals priority items or pending checklists.
+
+### 6. Inputs & Medical Checkboxes
+- **Checkboxes & Radios**: 24px × 24px footprint with a min-44px transparent tap field. Active checked state fills with Primary Teal (`#0f766e`) and crisp white check mark icon.
+- **Clinical Form Inputs**: Height 48px, background `#ffffff`, border `1.5px solid #cbd5e1`, focus-visible ring `3px solid rgba(20, 184, 166, 0.25)` and border color `#0f766e`.

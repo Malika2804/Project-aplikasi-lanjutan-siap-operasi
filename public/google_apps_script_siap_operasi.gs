@@ -63,10 +63,28 @@ function responJson(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+function getRegisteredRespondentCodes(ss) {
+  var codes = {};
+  [SHEET_DATA_INTERVENSI, SHEET_DATA_KONTROL].forEach(function(sheetName) {
+    var sh = ss.getSheetByName(sheetName);
+    if (!sh || sh.getLastRow() < 2) return;
+    var values = sh.getRange(2, 3, sh.getLastRow() - 1, 1).getValues();
+    for (var i = 0; i < values.length; i++) {
+      var code = String(values[i][0] || '').trim().toUpperCase();
+      if (/^[IK]-\d{3}$/.test(code)) {
+        codes[code] = true;
+      }
+    }
+  });
+  return Object.keys(codes).sort();
+}
+
 function doGet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
   return responJson({
     status: 'ok',
-    pesan: 'Web App Penerima Data Siap Operasi aktif dan siap menerima data.'
+    pesan: 'Web App Penerima Data Siap Operasi aktif dan siap menerima data.',
+    submittedCodes: getRegisteredRespondentCodes(ss)
   });
 }
 

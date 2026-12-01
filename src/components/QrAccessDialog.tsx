@@ -2,10 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Lock, X } from 'lucide-react';
 import { AppMode } from '../types/models';
 import {
-  downloadNetlifyZipBundle,
-  downloadStandaloneIndexHtml,
-} from '../utils/cryptoAndExport';
-import {
   downloadQrPosterPng,
   getQrShareUrl,
   isNetlifyHostedUrl,
@@ -71,22 +67,12 @@ export const QrAccessDialog: React.FC<QrAccessDialogProps> = ({
     onNotify('info', `Salin manual tautan: ${activeShareUrl}`);
   };
 
-  const handleDownloadZip = async () => {
-    try {
-      await downloadNetlifyZipBundle();
-      onNotify('success', 'Paket siap-operasi-netlify.zip berhasil diunduh.');
-    } catch {
-      onNotify('error', 'Gagal menyiapkan paket ZIP Netlify.');
-    }
+  const handleDownloadZipNotice = () => {
+    onNotify('success', 'Mengunduh siap-operasi-netlify.zip — silakan unggah ke app.netlify.com/drop.');
   };
 
-  const handleDownloadHtml = async () => {
-    try {
-      await downloadStandaloneIndexHtml();
-      onNotify('success', 'Berkas index.html berhasil diunduh.');
-    } catch {
-      onNotify('error', 'Gagal menyiapkan berkas index.html.');
-    }
+  const handleDownloadHtmlNotice = () => {
+    onNotify('success', 'Mengunduh berkas index.html siap pakai.');
   };
 
   const handleSelectMode = (targetMode: AppMode) => {
@@ -249,18 +235,20 @@ export const QrAccessDialog: React.FC<QrAccessDialogProps> = ({
             Paket Siap Unggah ke Netlify:
           </div>
           <div className="text-[11px] text-slate-600 leading-relaxed mb-2">
-            Netlify Drop mewajibkan format <strong>.zip</strong>. Unduh
-            paket ZIP di bawah, unggah ke <strong>app.netlify.com/drop</strong>, dan halaman
-            Netlify akan otomatis aktif menjadi QR Code siap scan.
+            Netlify Drop mewajibkan format <strong>.zip</strong> hasil build (bukan ZIP source code).
+            Paket <code>siap-operasi-netlify.zip</code> ini sudah berisi <code>index.html</code>,{' '}
+            folder <code>assets/</code>, <code>formulir-pengumpulan-data.html</code>, dan{' '}
+            <code>_redirects</code> siap langsung diunggah ke <strong>app.netlify.com/drop</strong>.
           </div>
-          <button
-            type="button"
-            onClick={handleDownloadZip}
-            className="w-full min-h-[42px] bg-[#0f766e] hover:bg-[#115e59] text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer mb-2 transition-colors shadow-2xs"
+          <a
+            href="/siap-operasi-netlify.zip"
+            download="siap-operasi-netlify.zip"
+            onClick={handleDownloadZipNotice}
+            className="w-full min-h-[42px] bg-[#0f766e] hover:bg-[#115e59] text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer mb-2 transition-colors shadow-2xs no-underline"
           >
             <span>📦</span>
             <span>1. Unduh Paket ZIP Siap Netlify</span>
-          </button>
+          </a>
           <div className="flex items-center gap-2">
             <a
               href="https://app.netlify.com/drop"
@@ -270,13 +258,14 @@ export const QrAccessDialog: React.FC<QrAccessDialogProps> = ({
             >
               🚀 2. Buka Netlify Drop
             </a>
-            <button
-              type="button"
-              onClick={handleDownloadHtml}
-              className="flex-1 min-h-[38px] rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-bold px-2.5 py-1.5 cursor-pointer hover:bg-slate-50 transition-colors"
+            <a
+              href="/siap-operasi-terbaru.html"
+              download="index.html"
+              onClick={handleDownloadHtmlNotice}
+              className="flex-1 min-h-[38px] rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-bold px-2.5 py-1.5 flex items-center justify-center no-underline hover:bg-slate-50 transition-colors"
             >
               📄 File HTML
-            </button>
+            </a>
           </div>
         </div>
 

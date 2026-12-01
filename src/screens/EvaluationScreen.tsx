@@ -189,7 +189,7 @@ export const EvaluationScreen: React.FC<EvaluationScreenProps> = ({
                 <span className="text-teal-700 font-black">2</span> = Tidak terlalu ·{' '}
                 <span className="text-sky-700 font-black">3</span> = Sedikit ·{' '}
                 <span className="text-amber-700 font-black">4</span> = Agak ·{' '}
-                <span className="text-rose-700 font-black">5</span> = Sangat cemas
+                <span className="text-rose-700 font-black">5</span> = Amat sangat
               </span>
             </div>
 

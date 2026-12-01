@@ -664,6 +664,15 @@ export function App() {
         }}
         onDeleteSession={(id) => {
           setAllSessions((prev) => removeSessionById(prev, id));
+          if (currentSession.id === id) {
+            clearActiveWorkspace(appMode);
+            setCurrentSession(createNewSession(appMode));
+            setProfileDraft({ code: '', age: '', gender: '', education: '', surgery: '' });
+            setEvalDraftAnswers([null, null, null, null, null, null]);
+            setKontrolWaitingForPosttest(false);
+            setEvalSyncStatus({ state: 'idle', message: '' });
+            showTab('profile');
+          }
         }}
         onRequestClearAll={() => {
           setConfirmState({
@@ -676,6 +685,15 @@ export function App() {
               setConfirmState(null);
               clearStoredSessions();
               setAllSessions([]);
+              if (currentSession.pretestDone) {
+                clearActiveWorkspace(appMode);
+                setCurrentSession(createNewSession(appMode));
+                setProfileDraft({ code: '', age: '', gender: '', education: '', surgery: '' });
+                setEvalDraftAnswers([null, null, null, null, null, null]);
+                setKontrolWaitingForPosttest(false);
+                setEvalSyncStatus({ state: 'idle', message: '' });
+                showTab('profile');
+              }
               notify('info', 'Seluruh riwayat data di perangkat ini telah dihapus.');
             },
           });

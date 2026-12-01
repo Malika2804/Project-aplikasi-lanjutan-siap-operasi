@@ -41,21 +41,21 @@ var HEADERS_DATA = [
   'Waktu Server', 'ID Sesi', 'Kode Responden', 'Kelompok', 'Tahap',
   'Usia', 'Jenis Kelamin', 'Pendidikan', 'Tindakan Operasi',
   'Domain Selesai (/6)', 'Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6',
-  'Skor Kecemasan', 'Skor Informasi', 'Waktu Perangkat'
+  'Skor Kecemasan', 'Skor Informasi', 'Waktu Perangkat (WIB)'
 ];
 
 var HEADERS_REKAP_I = [
   'Kode Responden', 'Kelompok', 'Usia', 'Jenis Kelamin', 'Pendidikan',
   'Tindakan Operasi', 'Domain Selesai (/6)', 'Pre Kecemasan', 'Post Kecemasan',
   'Selisih Kecemasan (Post - Pre)', 'Pre Informasi', 'Post Informasi',
-  'Status Kelengkapan', 'Terakhir Diperbarui'
+  'Status Kelengkapan', 'Waktu Terakhir (WIB)'
 ];
 
 var HEADERS_REKAP_K = [
   'Kode Responden', 'Kelompok', 'Usia', 'Jenis Kelamin', 'Pendidikan',
   'Tindakan Operasi', 'Pre Kecemasan', 'Post Kecemasan',
   'Selisih Kecemasan (Post - Pre)', 'Pre Informasi', 'Post Informasi',
-  'Status Kelengkapan', 'Terakhir Diperbarui'
+  'Status Kelengkapan', 'Waktu Terakhir (WIB)'
 ];
 
 function responJson(obj) {
@@ -110,7 +110,7 @@ function doPost(e) {
 
     // 1. Validasi Kode & Kelompok
     var kode = String(d.kode || '').trim().toUpperCase();
-    if (!/^[IK]-\d{3}$/.test(kode)) {
+    if (!/^[IK]-d{3}$/.test(kode)) {
       return responJson({ status: 'ditolak', alasan: 'Format kode responden harus I-001 atau K-001' });
     }
 
@@ -278,9 +278,14 @@ function updateRekapResponden(ss, kelompok, item) {
       ]);
     }
   } else {
-    // Responden sudah ada: perbarui nilai tahap ini tanpa membuat baris baru
+    // Responden sudah ada: perbarui nilai tahap ini serta demografi terbaru tanpa membuat baris baru
     if (isIntervensi) {
+      // Kolom: 1:Kode, 2:Kelompok, 3:Usia, 4:JK, 5:Pend, 6:Operasi, 7:Domain, 8:PreC, 9:PostC, 10:Selisih, 11:PreI, 12:PostI, 13:Status, 14:Waktu
       var rowVals = shRekap.getRange(targetRow, 1, 1, 14).getValues()[0];
+      var usia = item.usia !== '' ? item.usia : rowVals[2];
+      var gender = item.gender !== '' ? item.gender : rowVals[3];
+      var pendidikan = item.pendidikan !== '' ? item.pendidikan : rowVals[4];
+      var operasi = item.operasi !== '' ? item.operasi : rowVals[5];
       var preC = rowVals[7];
       var postC = rowVals[8];
       var preI = rowVals[10];
@@ -299,11 +304,16 @@ function updateRekapResponden(ss, kelompok, item) {
       var selisih = (preC !== '' && postC !== '' && preC !== null && postC !== null) ? (Number(postC) - Number(preC)) : '';
       var status = (preC !== '' && postC !== '' && preC !== null && postC !== null) ? 'Lengkap (Pre & Post)' : (preC !== '' ? 'Menunggu Posttest' : 'Hanya Posttest');
 
-      shRekap.getRange(targetRow, 7, 1, 8).setValues([[
-        domain, preC, postC, selisih, preI, postI, status, sekarang
+      shRekap.getRange(targetRow, 3, 1, 12).setValues([[
+        usia, gender, pendidikan, operasi, domain, preC, postC, selisih, preI, postI, status, sekarang
       ]]);
     } else {
+      // Kontrol kolom: 1:Kode, 2:Kelompok, 3:Usia, 4:JK, 5:Pend, 6:Operasi, 7:PreC, 8:PostC, 9:Selisih, 10:PreI, 11:PostI, 12:Status, 13:Waktu
       var rowVals = shRekap.getRange(targetRow, 1, 1, 13).getValues()[0];
+      var usia = item.usia !== '' ? item.usia : rowVals[2];
+      var gender = item.gender !== '' ? item.gender : rowVals[3];
+      var pendidikan = item.pendidikan !== '' ? item.pendidikan : rowVals[4];
+      var operasi = item.operasi !== '' ? item.operasi : rowVals[5];
       var preC = rowVals[6];
       var postC = rowVals[7];
       var preI = rowVals[9];
@@ -320,8 +330,8 @@ function updateRekapResponden(ss, kelompok, item) {
       var selisih = (preC !== '' && postC !== '' && preC !== null && postC !== null) ? (Number(postC) - Number(preC)) : '';
       var status = (preC !== '' && postC !== '' && preC !== null && postC !== null) ? 'Lengkap (Pre & Post)' : (preC !== '' ? 'Menunggu Posttest' : 'Hanya Posttest');
 
-      shRekap.getRange(targetRow, 7, 1, 7).setValues([[
-        preC, postC, selisih, preI, postI, status, sekarang
+      shRekap.getRange(targetRow, 3, 1, 11).setValues([[
+        usia, gender, pendidikan, operasi, preC, postC, selisih, preI, postI, status, sekarang
       ]]);
     }
   }
@@ -332,8 +342,13 @@ function updateRekapResponden(ss, kelompok, item) {
  */
 function perbaruiSemuaRekap() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  // 1. Rekap Intervensi
   rekapSatuKelompok(ss, SHEET_DATA_INTERVENSI, SHEET_REKAP_INTERVENSI, HEADERS_REKAP_I, true);
+
+  // 2. Rekap Kontrol
   rekapSatuKelompok(ss, SHEET_DATA_KONTROL, SHEET_REKAP_KONTROL, HEADERS_REKAP_K, false);
+
   SpreadsheetApp.getActiveSpreadsheet().toast('Rekap Intervensi dan Kontrol berhasil diperbarui!', 'Siap Operasi', 4);
 }
 
@@ -366,6 +381,11 @@ function rekapSatuKelompok(ss, namaData, namaRekap, headers, isIntervensi) {
     }
 
     var obj = peta[kode];
+    if (r[5] !== '') obj.usia = r[5];
+    if (r[6] !== '') obj.gender = r[6];
+    if (r[7] !== '') obj.pendidikan = r[7];
+    if (r[8] !== '') obj.operasi = r[8];
+
     var tahap = r[4];
     if (tahap === 'Pretest') {
       obj.preC = r[16];

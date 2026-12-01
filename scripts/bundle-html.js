@@ -1,5 +1,114 @@
 import fs from 'fs';
 import path from 'path';
+import zlib from 'zlib';
+
+function crc32Buffer(buf) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    crc ^= buf[i];
+    for (let bit = 0; bit < 8; bit++) {
+      crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function buildDeflateZipBuffer(entries) {
+  const prepared = entries.map((entry) => {
+    const nameBytes = Buffer.from(entry.name, 'utf8');
+    const rawBytes = Buffer.isBuffer(entry.content)
+      ? entry.content
+      : Buffer.from(entry.content, 'utf8');
+    const compressedBytes = zlib.deflateRawSync(rawBytes, { level: 9 });
+    const useDeflate = compressedBytes.length < rawBytes.length;
+    const payloadBytes = useDeflate ? compressedBytes : rawBytes;
+    const method = useDeflate ? 8 : 0;
+    const crc = crc32Buffer(rawBytes);
+    return {
+      nameBytes,
+      rawLength: rawBytes.length,
+      payloadBytes,
+      method,
+      crc,
+      offset: 0,
+    };
+  });
+
+  let localTotal = 0;
+  let centralTotal = 0;
+  for (const item of prepared) {
+    item.offset = localTotal;
+    localTotal += 30 + item.nameBytes.length + item.payloadBytes.length;
+    centralTotal += 46 + item.nameBytes.length;
+  }
+
+  const out = Buffer.alloc(localTotal + centralTotal + 22);
+  const now = new Date();
+  const dosTime =
+    ((now.getHours() & 0x1f) << 11) |
+    ((now.getMinutes() & 0x3f) << 5) |
+    ((now.getSeconds() >> 1) & 0x1f);
+  const dosDate =
+    (((Math.max(1980, now.getFullYear()) - 1980) & 0x7f) << 9) |
+    (((now.getMonth() + 1) & 0x0f) << 5) |
+    (now.getDate() & 0x1f);
+  const unixFileAttrs = (0o100644 << 16) >>> 0;
+
+  let pos = 0;
+  for (const item of prepared) {
+    out.writeUInt32LE(0x04034b50, pos);
+    out.writeUInt16LE(20, pos + 4);
+    out.writeUInt16LE(0x0800, pos + 6);
+    out.writeUInt16LE(item.method, pos + 8);
+    out.writeUInt16LE(dosTime, pos + 10);
+    out.writeUInt16LE(dosDate, pos + 12);
+    out.writeUInt32LE(item.crc, pos + 14);
+    out.writeUInt32LE(item.payloadBytes.length, pos + 18);
+    out.writeUInt32LE(item.rawLength, pos + 22);
+    out.writeUInt16LE(item.nameBytes.length, pos + 26);
+    out.writeUInt16LE(0, pos + 28);
+    pos += 30;
+    item.nameBytes.copy(out, pos);
+    pos += item.nameBytes.length;
+    item.payloadBytes.copy(out, pos);
+    pos += item.payloadBytes.length;
+  }
+
+  const centralStart = pos;
+  for (const item of prepared) {
+    out.writeUInt32LE(0x02014b50, pos);
+    out.writeUInt16LE(0x0314, pos + 4);
+    out.writeUInt16LE(20, pos + 6);
+    out.writeUInt16LE(0x0800, pos + 8);
+    out.writeUInt16LE(item.method, pos + 10);
+    out.writeUInt16LE(dosTime, pos + 12);
+    out.writeUInt16LE(dosDate, pos + 14);
+    out.writeUInt32LE(item.crc, pos + 16);
+    out.writeUInt32LE(item.payloadBytes.length, pos + 20);
+    out.writeUInt32LE(item.rawLength, pos + 24);
+    out.writeUInt16LE(item.nameBytes.length, pos + 28);
+    out.writeUInt16LE(0, pos + 30);
+    out.writeUInt16LE(0, pos + 32);
+    out.writeUInt16LE(0, pos + 34);
+    out.writeUInt16LE(0, pos + 36);
+    out.writeUInt32LE(unixFileAttrs, pos + 38);
+    out.writeUInt32LE(item.offset, pos + 42);
+    pos += 46;
+    item.nameBytes.copy(out, pos);
+    pos += item.nameBytes.length;
+  }
+
+  out.writeUInt32LE(0x06054b50, pos);
+  out.writeUInt16LE(0, pos + 4);
+  out.writeUInt16LE(0, pos + 6);
+  out.writeUInt16LE(prepared.length, pos + 8);
+  out.writeUInt16LE(prepared.length, pos + 10);
+  out.writeUInt32LE(centralTotal, pos + 12);
+  out.writeUInt32LE(centralStart, pos + 16);
+  out.writeUInt16LE(0, pos + 20);
+
+  return out;
+}
 
 const distHtmlPath = path.resolve('dist/index.html');
 if (!fs.existsSync(distHtmlPath)) {
@@ -7,7 +116,8 @@ if (!fs.existsSync(distHtmlPath)) {
   process.exit(0);
 }
 
-let html = fs.readFileSync(distHtmlPath, 'utf8');
+const distRawHtml = fs.readFileSync(distHtmlPath, 'utf8');
+let html = distRawHtml;
 
 // 1. Baca dan encode seluruh gambar aset (banner, icon, dan gambar domain checklist) ke Base64 Data URI
 const assetsDir = path.resolve('public/assets');
@@ -101,4 +211,47 @@ fs.writeFileSync('public/siap-operasi-terbaru.html', html, 'utf8');
 fs.writeFileSync('dist/standalone-siap-operasi.html', html, 'utf8');
 fs.writeFileSync('dist/siap-operasi-terbaru.html', html, 'utf8');
 
-console.log(`✅ Berhasil membundel HTML mandiri (${Object.keys(imageMap).length / 3} gambar Base64 tertanam, sintaks terverifikasi)!`);
+// 7. Buat paket siap-operasi-netlify.zip bersih dari hasil build dist/ + _redirects (izin 0644, tanpa netlify.toml)
+const netlifyEntries = [
+  { name: 'index.html', content: distRawHtml },
+  { name: '_redirects', content: '/* /index.html 200\n' },
+];
+
+const distAssetsDir = path.resolve('dist/assets');
+if (fs.existsSync(distAssetsDir)) {
+  const assetFiles = fs.readdirSync(distAssetsDir);
+  for (const file of assetFiles) {
+    const fullPath = path.join(distAssetsDir, file);
+    if (fs.statSync(fullPath).isFile()) {
+      netlifyEntries.push({
+        name: `assets/${file}`,
+        content: fs.readFileSync(fullPath),
+      });
+    }
+  }
+}
+
+const formHtmlPath = path.resolve('public/formulir-pengumpulan-data.html');
+if (fs.existsSync(formHtmlPath)) {
+  netlifyEntries.push({
+    name: 'formulir-pengumpulan-data.html',
+    content: fs.readFileSync(formHtmlPath),
+  });
+}
+
+const zipBuffer = buildDeflateZipBuffer(netlifyEntries);
+fs.writeFileSync('public/siap-operasi-netlify.zip', zipBuffer);
+fs.writeFileSync('dist/siap-operasi-netlify.zip', zipBuffer);
+
+// 8. Salin output statis bersih ke folder netlify-dist/ agar ZIP source code langsung siap unggah ke Netlify
+const netlifyDistDir = path.resolve('netlify-dist');
+fs.rmSync(netlifyDistDir, { recursive: true, force: true });
+for (const entry of netlifyEntries) {
+  const destPath = path.join(netlifyDistDir, entry.name);
+  fs.mkdirSync(path.dirname(destPath), { recursive: true });
+  fs.writeFileSync(destPath, entry.content);
+}
+
+console.log(
+  `✅ Berhasil membundel HTML mandiri (${Object.keys(imageMap).length / 3} gambar Base64), netlify-dist/, & siap-operasi-netlify.zip (${Math.round(zipBuffer.length / 1024)} KB, ${netlifyEntries.length} berkas, izin 0644)!`
+);

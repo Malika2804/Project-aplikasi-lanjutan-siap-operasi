@@ -53,10 +53,11 @@ function buildStoreZipUint8Array(entries: { name: string; content: string }[]): 
   }
 
   const centralStart = pos;
+  const unixFileAttrs = (0o100644 << 16) >>> 0;
   for (let i = 0; i < prepared.length; i++) {
     const item = prepared[i];
     view.setUint32(pos, 0x02014b50, true);
-    view.setUint16(pos + 4, 20, true);
+    view.setUint16(pos + 4, 0x0314, true);
     view.setUint16(pos + 6, 20, true);
     view.setUint16(pos + 8, 0x0800, true);
     view.setUint16(pos + 10, 0, true);
@@ -70,7 +71,7 @@ function buildStoreZipUint8Array(entries: { name: string; content: string }[]): 
     view.setUint16(pos + 32, 0, true);
     view.setUint16(pos + 34, 0, true);
     view.setUint16(pos + 36, 0, true);
-    view.setUint32(pos + 38, 0, true);
+    view.setUint32(pos + 38, unixFileAttrs, true);
     view.setUint32(pos + 42, item.offset, true);
     pos += 46;
     out.set(item.nameBytes, pos);
@@ -113,30 +114,46 @@ export async function downloadStandaloneIndexHtml(): Promise<void> {
 }
 
 export async function downloadNetlifyZipBundle(): Promise<void> {
+  try {
+    const prebuiltRes = await fetch('/siap-operasi-netlify.zip');
+    if (prebuiltRes.ok) {
+      const contentType = prebuiltRes.headers.get('content-type') || '';
+      if (!contentType.includes('text/html')) {
+        const buf = await prebuiltRes.arrayBuffer();
+        if (buf.byteLength > 100) {
+          triggerBlobDownload(
+            new Blob([buf], { type: 'application/zip' }),
+            'siap-operasi-netlify.zip'
+          );
+          return;
+        }
+      }
+    }
+  } catch {
+    // fallback to client-side ZIP assembly
+  }
+
   const cleanHtml = await fetchStandaloneHtmlContent();
   const redirectsContent = '/* /index.html 200\n';
-  const netlifyTomlContent = [
-    '[build]',
-    '  publish = "."',
-    '',
-    '[[redirects]]',
-    '  from = "/*"',
-    '  to = "/index.html"',
-    '  status = 200',
-    '',
-    '[[headers]]',
-    '  for = "/*"',
-    '  [headers.values]',
-    '    Cache-Control = "public, max-age=0, must-revalidate"',
-    '    X-Content-Type-Options = "nosniff"',
-    '',
-  ].join('\n');
 
-  const zipBytes = buildStoreZipUint8Array([
+  const entries: { name: string; content: string }[] = [
     { name: 'index.html', content: cleanHtml },
     { name: '_redirects', content: redirectsContent },
-    { name: 'netlify.toml', content: netlifyTomlContent },
-  ]);
+  ];
+
+  try {
+    const formRes = await fetch('/formulir-pengumpulan-data.html');
+    if (formRes.ok) {
+      const formHtml = await formRes.text();
+      if (formHtml.includes('Formulir Pengumpulan Data')) {
+        entries.push({ name: 'formulir-pengumpulan-data.html', content: formHtml });
+      }
+    }
+  } catch {
+    // optional companion form
+  }
+
+  const zipBytes = buildStoreZipUint8Array(entries);
 
   triggerBlobDownload(
     new Blob([zipBytes.buffer as ArrayBuffer], { type: 'application/zip' }),

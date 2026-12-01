@@ -186,8 +186,28 @@ function csvCell(v: unknown): string {
   return `"${str.replace(/"/g, '""').replace(/[\r\n]+/g, ' ')}"`;
 }
 
+function sortSessionsByCode(sessions: PatientSession[]): PatientSession[] {
+  return [...sessions].sort((a, b) =>
+    a.code.localeCompare(b.code, 'id', { numeric: true, sensitivity: 'base' })
+  );
+}
+
+function parseNumericAge(rawAge: string): number | string {
+  const n = parseInt(String(rawAge || '').trim(), 10);
+  return Number.isFinite(n) && n > 0 ? n : String(rawAge || '').trim();
+}
+
+function getCompletionStatusLabel(session: PatientSession): string {
+  if (session.pre && session.post) return 'Lengkap (Pre & Post)';
+  if (session.pre) return 'Menunggu Posttest';
+  if (session.post) return 'Hanya Posttest';
+  return 'Belum Ada Data';
+}
+
 export function exportSessionsToCsv(sessions: PatientSession[]): boolean {
   if (sessions.length === 0) return false;
+
+  const sortedSessions = sortSessionsByCode(sessions);
 
   const headers = [
     'ID Sesi',
@@ -219,7 +239,7 @@ export function exportSessionsToCsv(sessions: PatientSession[]): boolean {
     'Waktu Posttest',
   ];
 
-  const rows = sessions.map((s) => {
+  const rows = sortedSessions.map((s) => {
     const pre = s.pre;
     const post = s.post;
     const pa = pre ? pre.answers : [];
@@ -231,7 +251,7 @@ export function exportSessionsToCsv(sessions: PatientSession[]): boolean {
       s.id,
       s.code,
       s.group,
-      s.age,
+      parseNumericAge(s.age),
       s.gender,
       s.education,
       s.surgery,
@@ -332,20 +352,24 @@ export function exportSessionsToExcel(sessions: PatientSession[]): boolean {
       'Waktu Terakhir (WIB)',
     ];
 
+    const sortedSessions = sortSessionsByCode(sessions);
+    const activeUrl = getActiveSheetsWebAppUrl() || '(Belum diatur — Mode Simpan Perangkat)';
+
     // 1. Data_Intervensi
     const rowsDataI: (string | number)[][] = [headersData];
-    sessions
+    sortedSessions
       .filter((s) => s.group === 'Intervensi')
       .forEach((s) => {
         const done = countCompletedDomains(s.checklist);
+        const usia = parseNumericAge(s.age);
         if (s.pre) {
           rowsDataI.push([
-            'Tersimpan',
+            'Ekspor Perangkat',
             s.id,
             s.code,
             s.group,
             'Pretest',
-            s.age,
+            usia,
             s.gender,
             s.education,
             s.surgery,
@@ -363,12 +387,12 @@ export function exportSessionsToExcel(sessions: PatientSession[]): boolean {
         }
         if (s.post) {
           rowsDataI.push([
-            'Tersimpan',
+            'Ekspor Perangkat',
             s.id,
             s.code,
             s.group,
             'Posttest',
-            s.age,
+            usia,
             s.gender,
             s.education,
             s.surgery,
@@ -388,17 +412,18 @@ export function exportSessionsToExcel(sessions: PatientSession[]): boolean {
 
     // 2. Data_Kontrol
     const rowsDataK: (string | number)[][] = [headersData];
-    sessions
+    sortedSessions
       .filter((s) => s.group === 'Kontrol')
       .forEach((s) => {
+        const usia = parseNumericAge(s.age);
         if (s.pre) {
           rowsDataK.push([
-            'Tersimpan',
+            'Ekspor Perangkat',
             s.id,
             s.code,
             s.group,
             'Pretest',
-            s.age,
+            usia,
             s.gender,
             s.education,
             s.surgery,
@@ -416,12 +441,12 @@ export function exportSessionsToExcel(sessions: PatientSession[]): boolean {
         }
         if (s.post) {
           rowsDataK.push([
-            'Tersimpan',
+            'Ekspor Perangkat',
             s.id,
             s.code,
             s.group,
             'Posttest',
-            s.age,
+            usia,
             s.gender,
             s.education,
             s.surgery,
@@ -441,7 +466,7 @@ export function exportSessionsToExcel(sessions: PatientSession[]): boolean {
 
     // 3. Rekap_Intervensi (1 baris per responden unik)
     const rowsRekapI: (string | number)[][] = [headersRekapI];
-    sessions
+    sortedSessions
       .filter((s) => s.group === 'Intervensi')
       .forEach((s) => {
         const done = countCompletedDomains(s.checklist);
@@ -450,17 +475,12 @@ export function exportSessionsToExcel(sessions: PatientSession[]): boolean {
         const preI = s.pre ? s.pre.info : '';
         const postI = s.post ? s.post.info : '';
         const diff = s.pre && s.post ? s.post.anxiety - s.pre.anxiety : '';
-        const status =
-          s.pre && s.post
-            ? 'Lengkap (Pre & Post)'
-            : s.pre
-              ? 'Menunggu Posttest'
-              : 'Hanya Posttest';
+        const status = getCompletionStatusLabel(s);
         const waktu = s.post ? s.post.time : s.pre ? s.pre.time : '';
         rowsRekapI.push([
           s.code,
           s.group,
-          s.age,
+          parseNumericAge(s.age),
           s.gender,
           s.education,
           s.surgery,
@@ -477,7 +497,7 @@ export function exportSessionsToExcel(sessions: PatientSession[]): boolean {
 
     // 4. Rekap_Kontrol (1 baris per responden unik)
     const rowsRekapK: (string | number)[][] = [headersRekapK];
-    sessions
+    sortedSessions
       .filter((s) => s.group === 'Kontrol')
       .forEach((s) => {
         const preC = s.pre ? s.pre.anxiety : '';
@@ -485,17 +505,12 @@ export function exportSessionsToExcel(sessions: PatientSession[]): boolean {
         const preI = s.pre ? s.pre.info : '';
         const postI = s.post ? s.post.info : '';
         const diff = s.pre && s.post ? s.post.anxiety - s.pre.anxiety : '';
-        const status =
-          s.pre && s.post
-            ? 'Lengkap (Pre & Post)'
-            : s.pre
-              ? 'Menunggu Posttest'
-              : 'Hanya Posttest';
+        const status = getCompletionStatusLabel(s);
         const waktu = s.post ? s.post.time : s.pre ? s.pre.time : '';
         rowsRekapK.push([
           s.code,
           s.group,
-          s.age,
+          parseNumericAge(s.age),
           s.gender,
           s.education,
           s.surgery,
@@ -523,7 +538,7 @@ export function exportSessionsToExcel(sessions: PatientSession[]): boolean {
       ['', '2. Klik File > Buka (Open) > Upload, lalu pilih file .xlsx ini.'],
       ['', '3. File otomatis menjadi Google Spreadsheet dengan 4 tab siap pakai.'],
       [''],
-      ['URL Web App Google Sheets Terhubung:', 'https://script.google.com/macros/s/AKfycbwj1XRtc6JcNw4jzAWMDQtsET5jGXyWIEZl2eH9lWunBuyzJLpfcsDH8QF1uP0kAgAwsA/exec'],
+      ['URL Web App Google Sheets Terhubung:', activeUrl],
     ];
 
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rowsDataI), 'Data_Intervensi');

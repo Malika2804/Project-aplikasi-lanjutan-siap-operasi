@@ -171,8 +171,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     }
 
     const parsedAge = parseInt(age, 10);
-    if (!parsedAge || parsedAge < 18) {
-      onNotify('error', 'Usia wajib diisi dan minimal 18 tahun sesuai kriteria inklusi.');
+    if (!Number.isFinite(parsedAge) || parsedAge < 18 || parsedAge > 120) {
+      onNotify('error', 'Usia wajib diisi antara 18 hingga 120 tahun sesuai kriteria penelitian.');
       return;
     }
 

@@ -31,7 +31,7 @@ export const EDUCATION_OPTIONS = [
 
 export const APAIS_LIKERT_OPTIONS: { value: number; shortLabel: string }[] = [
   { value: 1, shortLabel: 'Sama sekali' },
-  { value: 2, shortLabel: 'Tidak' },
+  { value: 2, shortLabel: 'Tidak terlalu' },
   { value: 3, shortLabel: 'Sedikit' },
   { value: 4, shortLabel: 'Agak' },
   { value: 5, shortLabel: 'Sangat' },

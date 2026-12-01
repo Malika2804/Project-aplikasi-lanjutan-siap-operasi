@@ -4,11 +4,13 @@ import {
   DEFAULT_RELAXATION_VIDEO_URL,
 } from '../data/checklistData';
 import {
+  ApaisMeasurement,
   createEmptyChecklist,
   DOMAIN_KEYS,
   EvaluationStage,
   PatientSession,
 } from '../types/models';
+import { calculateApaisScores } from '../utils/apaisHelpers';
 
 export const SESSIONS_STORAGE_KEY = 'siap_operasi_sessions_v2';
 export const SUBMITTED_CODES_STORAGE_KEY = 'siap_operasi_submitted_codes_v1';
@@ -176,9 +178,27 @@ export function loadAllSessions(): PatientSession[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed
-      .map((item) => sanitizeSession(item, 'Intervensi'))
-      .filter((s): s is PatientSession => s !== null);
+
+    const byKey = new Map<string, PatientSession>();
+    for (const item of parsed) {
+      const sanitized = sanitizeSession(item, 'Intervensi');
+      if (!sanitized) continue;
+      const dedupeKey = sanitized.code
+        ? `code:${sanitized.code.toUpperCase()}`
+        : `id:${sanitized.id}`;
+      const existing = byKey.get(dedupeKey);
+      if (!existing) {
+        byKey.set(dedupeKey, sanitized);
+      } else {
+        // Pertahankan sesi yang datanya lebih lengkap atau lebih baru
+        const existingScore = (existing.pre ? 1 : 0) + (existing.post ? 2 : 0);
+        const nextScore = (sanitized.pre ? 1 : 0) + (sanitized.post ? 2 : 0);
+        if (nextScore > existingScore || (nextScore === existingScore && sanitized.id >= existing.id)) {
+          byKey.set(dedupeKey, sanitized);
+        }
+      }
+    }
+    return Array.from(byKey.values());
   } catch {
     return [];
   }
@@ -197,11 +217,16 @@ export function upsertSession(
   session: PatientSession
 ): PatientSession[] {
   const snapshot: PatientSession = JSON.parse(JSON.stringify(session));
-  const idx = sessions.findIndex((s) => s.id === snapshot.id);
+  const normalizedCode = snapshot.code.trim().toUpperCase();
+  snapshot.code = normalizedCode;
+
+  const idx = sessions.findIndex(
+    (s) => s.id === snapshot.id || (normalizedCode !== '' && s.code.trim().toUpperCase() === normalizedCode)
+  );
   const next = idx >= 0 ? sessions.map((s, i) => (i === idx ? snapshot : s)) : [...sessions, snapshot];
   saveAllSessions(next);
-  if (snapshot.code) {
-    addSubmittedCode(snapshot.code);
+  if (normalizedCode) {
+    addSubmittedCode(normalizedCode);
   }
   return next;
 }
@@ -300,6 +325,30 @@ export interface ActiveWorkspaceState {
 
 const ACTIVE_WORKSPACE_KEY_PREFIX = 'siap_operasi_active_workspace_v1_';
 
+function sanitizeMeasurement(raw: unknown): ApaisMeasurement | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  if (!Array.isArray(obj.answers) || obj.answers.length !== 6) return null;
+
+  const parsedAnswers: number[] = [];
+  for (const val of obj.answers) {
+    const num = Number(val);
+    if (!Number.isInteger(num) || num < 1 || num > 5) {
+      return null;
+    }
+    parsedAnswers.push(num);
+  }
+
+  const tuple = parsedAnswers as [number, number, number, number, number, number];
+  const { anxiety, info } = calculateApaisScores(tuple);
+  return {
+    answers: tuple,
+    anxiety,
+    info,
+    time: String(obj.time || ''),
+  };
+}
+
 function sanitizeSession(item: unknown, fallbackGroup: 'Intervensi' | 'Kontrol'): PatientSession | null {
   if (!item || typeof item !== 'object') return null;
   const raw = item as Record<string, unknown>;
@@ -310,30 +359,39 @@ function sanitizeSession(item: unknown, fallbackGroup: 'Intervensi' | 'Kontrol')
       checklist[k] = Boolean(rawChecklist[k]);
     }
   }
+
+  const pre = sanitizeMeasurement(raw.pre);
+  const post = sanitizeMeasurement(raw.post);
+  const pretestDone = Boolean(pre);
+  const posttestDone = Boolean(post);
+
   const rawSubmitted =
     raw.submittedStages && typeof raw.submittedStages === 'object' && raw.submittedStages !== null
       ? (raw.submittedStages as Record<string, unknown>)
       : {};
 
   const submittedStages: Record<EvaluationStage, boolean> = {
-    pretest: Boolean(rawSubmitted.pretest || raw.pretestDone),
-    posttest: Boolean(rawSubmitted.posttest || raw.posttestDone),
+    pretest: Boolean(rawSubmitted.pretest || pretestDone),
+    posttest: Boolean(rawSubmitted.posttest || posttestDone),
   };
+
+  const ageNum = parseInt(String(raw.age || ''), 10);
+  const cleanAge = Number.isFinite(ageNum) && ageNum > 0 ? String(ageNum) : String(raw.age || '').trim();
 
   return {
     id: Number(raw.id) || Date.now(),
-    code: String(raw.code || ''),
+    code: String(raw.code || '').trim().toUpperCase(),
     group: raw.group === 'Kontrol' ? 'Kontrol' : raw.group === 'Intervensi' ? 'Intervensi' : fallbackGroup,
-    age: String(raw.age || ''),
-    gender: String(raw.gender || ''),
-    education: String(raw.education || ''),
-    surgery: String(raw.surgery || ''),
+    age: cleanAge,
+    gender: String(raw.gender || '').trim(),
+    education: String(raw.education || '').trim(),
+    surgery: String(raw.surgery || '').trim(),
     profileDone: Boolean(raw.profileDone),
-    pretestDone: Boolean(raw.pretestDone),
-    posttestDone: Boolean(raw.posttestDone),
+    pretestDone,
+    posttestDone,
     checklist,
-    pre: (raw.pre as PatientSession['pre']) || null,
-    post: (raw.post as PatientSession['post']) || null,
+    pre,
+    post,
     stage: raw.stage === 'posttest' ? 'posttest' : 'pretest',
     submittedStages,
   };

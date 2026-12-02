@@ -9,7 +9,7 @@ export const DEFAULT_GOOGLE_SHEET_WEB_APP_URL =
   'https://script.google.com/macros/s/AKfycbwj1XRtc6JcNw4jzAWMDQtsET5jGXyWIEZl2eH9lWunBuyzJLpfcsDH8QF1uP0kAgAwsA/exec';
 
 export const DEFAULT_NETLIFY_QR_URL =
-  'https://resplendent-zuccutto-9a64ae.netlify.app';
+  'https://siapoperasi.netlify.app';
 
 export const DEFAULT_RELAXATION_VIDEO_URL =
   'https://youtu.be/vqt0foAuhBk?si=2sdLjxhaaeu081aA';

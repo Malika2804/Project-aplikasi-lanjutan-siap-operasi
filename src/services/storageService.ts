@@ -71,7 +71,12 @@ export function getActiveQrWebUrl(): string {
   try {
     const saved = localStorage.getItem(QR_URL_STORAGE_KEY);
     if (saved && saved.trim()) {
-      return normalizeQrWebUrl(saved, getDefaultQrWebUrl());
+      const normalized = normalizeQrWebUrl(saved, getDefaultQrWebUrl());
+      if (normalized.toLowerCase() === 'https://resplendent-zuccutto-9a64ae.netlify.app') {
+        localStorage.removeItem(QR_URL_STORAGE_KEY);
+        return getDefaultQrWebUrl();
+      }
+      return normalized;
     }
   } catch {
     // ignore
